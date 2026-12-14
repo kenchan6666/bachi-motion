@@ -27,8 +27,8 @@ function appRootFromHere() {
   return path.join(__dirname, "..");
 }
 
-async function loadExportPage(win, rate) {
-  const target = "bachi://app/index.html?export=1&rate=" + encodeURIComponent(String(rate));
+async function loadExportPage(win, rate, fps) {
+  const target = "bachi://app/index.html?export=1&rate=" + encodeURIComponent(String(rate)) + "&fps=" + encodeURIComponent(String(fps || 60));
   await win.loadURL(target);
   await win.webContents.executeJavaScript(`
     new Promise((resolve, reject) => {
@@ -42,13 +42,15 @@ async function loadExportPage(win, rate) {
   `);
 }
 
-async function setupExportPage(win, data, rate) {
+async function setupExportPage(win, data, rate, fps) {
   const payload = JSON.stringify(data).replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
   const source = JSON.stringify(data.source || "cli");
   const rateJson = JSON.stringify(rate);
+  const fpsJson = JSON.stringify(fps || 60);
   await win.webContents.executeJavaScript(`
     document.body.classList.add("export");
     if (typeof window.setRate === "function") window.setRate(${rateJson});
+    if (typeof window.setFps === "function") window.setFps(${fpsJson});
     window.startEngine(${payload}, { mode: ${source} });
     if (typeof window.setPlaying === "function") window.setPlaying(false);
   `);
@@ -105,11 +107,11 @@ function createWindow(BrowserWindow, size) {
   });
 }
 
-async function openReadyPage(BrowserWindow, size, data, rate) {
+async function openReadyPage(BrowserWindow, size, data, rate, fps) {
   const win = createWindow(BrowserWindow, size);
   try {
-    await loadExportPage(win, rate);
-    await setupExportPage(win, data, rate);
+    await loadExportPage(win, rate, fps);
+    await setupExportPage(win, data, rate, fps);
     const timing = await win.webContents.executeJavaScript(`({
       start: window.chartStart,
       end: window.chartDuration,
@@ -198,7 +200,7 @@ async function renderJob(BrowserWindow, job, hooks) {
   const windows = [];
   try {
     let encoder = await accel.resolveVideoEncoder();
-    const first = await openReadyPage(BrowserWindow, size, data, rate);
+    const first = await openReadyPage(BrowserWindow, size, data, rate, fps);
     windows.push(first.win);
     const chartStart = first.timing.start;
     const chartEnd = first.timing.end;
@@ -210,7 +212,7 @@ async function renderJob(BrowserWindow, job, hooks) {
     // without mixing codecs in a concat.
     let workerCount = 1;
     while (windows.length < workerCount) {
-      const opened = await openReadyPage(BrowserWindow, size, data, rate);
+      const opened = await openReadyPage(BrowserWindow, size, data, rate, fps);
       windows.push(opened.win);
     }
     if (windows.length > workerCount) {

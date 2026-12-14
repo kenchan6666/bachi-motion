@@ -39,6 +39,13 @@
     return n;
   }
 
+  function fpsOr(value, fallback) {
+    if (value == null || value === "") return fallback;
+    const n = +value;
+    if (!Number.isFinite(n) || n <= 0) return fallback;
+    return Math.round(n);
+  }
+
   function serializeJob(job) {
     const song = job && job.songBase64 ? String(job.songBase64) : null;
     const volumes = editorVolumes();
@@ -60,6 +67,7 @@
       roll: job.roll || "自动滚奏",
       bignote: job.bignote || "single",
       rate: job.rate == null ? 1 : job.rate,
+      fps: fpsOr(job && job.fps, 60),
       sectionStart: optionalSeconds(job.sectionStart),
       sectionEnd: optionalSeconds(job.sectionEnd),
     };
@@ -100,13 +108,16 @@
   function currentSettings() {
     const app = window.BachiApp || {};
     const rateBtn = document.querySelector(".chip.on[data-rate]");
+    const fpsBtn = document.querySelector(".chip.on[data-fps]");
     const bigBtn = document.querySelector("[data-bignote].on");
+    const animFps = window.taikoAnim && window.taikoAnim.state ? window.taikoAnim.state.fps : null;
     return {
       technique: app.currentTechnique ? app.currentTechnique() : "全换",
       hand: app.currentHand ? app.currentHand() : "R",
       roll: app.currentRoll ? app.currentRoll() : "自动滚奏",
       bignote: bigBtn ? bigBtn.dataset.bignote : "single",
       rate: rateBtn ? Number(rateBtn.dataset.rate) : 1,
+      fps: fpsOr(fpsBtn ? fpsBtn.dataset.fps : animFps, 60),
       stickingText: app.currentMode && app.currentMode() === "suyue" && app.getJson ? app.getJson() : "",
     };
   }
@@ -148,6 +159,7 @@
       roll: settings.roll,
       bignote: settings.bignote,
       rate: settings.rate,
+      fps: settings.fps,
       sectionStart: section && section.sectionStart,
       sectionEnd: section && section.sectionEnd,
     };
@@ -264,6 +276,7 @@
           roll: row.roll,
           bignote: row.bignote,
           rate: row.rate,
+          fps: row.fps,
           sectionStart: row.sectionStart,
           sectionEnd: row.sectionEnd,
           course: row.course || null,
@@ -452,6 +465,7 @@
         roll: settings.roll,
         bignote: settings.bignote,
         rate: settings.rate,
+        fps: settings.fps,
         sectionStart: row.sectionStart,
         sectionEnd: row.sectionEnd,
         course: row.course || null,

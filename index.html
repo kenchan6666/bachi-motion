@@ -159,6 +159,8 @@
     max-height: 100%;
     background: transparent;
     border-radius: 18px;
+    will-change: transform;
+    contain: layout style paint;
   }
   /* Webpage only: hide the hard beige plate behind the drum so the card's
      triangle pattern reads as one surface. body.export keeps the original fill. */
@@ -498,13 +500,13 @@
     cursor: pointer;
   }
 
-  .rates, .scroll-row {
+  .rates, .fps-row, .scroll-row {
     display: flex;
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
   }
-  .rates .chip { padding: 4px 10px; font-size: 12px; min-width: 3.2em; text-align: center; }
+  .rates .chip, .fps-row .chip { padding: 4px 10px; font-size: 12px; min-width: 3.2em; text-align: center; }
   .scroll-row .value { font-size: 12px; font-weight: 700; color: var(--ink); min-width: 2em; }
   .scroll-row input[type="range"] { flex: 1; min-width: 80px; }
 
@@ -1206,6 +1208,14 @@
           <span class="block-label" style="margin:0 4px 0 0">流速</span>
           <input id="scroll" type="range" min="0.5" max="4" step="0.1" value="1" aria-label="谱面流速">
           <span class="value" id="scrollVal">1×</span>
+        </div>
+
+        <div class="fps-row" id="fpsGroup" role="group" aria-label="帧率">
+          <span class="block-label" style="margin:0 4px 0 0">帧率</span>
+          <button type="button" class="chip" data-fps="30" aria-pressed="false">30fps</button>
+          <button type="button" class="chip on" data-fps="60" aria-pressed="true">60fps</button>
+          <button type="button" class="chip" data-fps="120" aria-pressed="false">120fps</button>
+          <button type="button" class="chip" data-fps="144" aria-pressed="false">144fps</button>
         </div>
       </section>
 

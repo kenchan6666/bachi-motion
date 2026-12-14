@@ -198,17 +198,18 @@ async function prepareExportAudio(args, data, chartStart, chartEnd, work) {
   }, chartStart, chartEnd, work);
 }
 
-async function setupExportPage(page, url, size, data, rate, preloadAssets) {
+async function setupExportPage(page, url, size, data, rate, preloadAssets, fps) {
   await page.setViewport({ width: size.width, height: size.height, deviceScaleFactor: 1 });
   await page.goto(url, { waitUntil: "networkidle0", timeout: 30000 });
   await page.waitForFunction(() => typeof window.renderAt === "function" && typeof window.startEngine === "function", { timeout: 15000 });
 
-  await page.evaluate((payload, r) => {
+  await page.evaluate((payload, r, f) => {
     document.body.classList.add("export");
     if (typeof window.setRate === "function") window.setRate(r);
+    if (f && typeof window.setFps === "function") window.setFps(f);
     window.startEngine(payload, { mode: payload.source || "cli" });
     if (typeof window.setPlaying === "function") window.setPlaying(false);
-  }, data, rate);
+  }, data, rate, fps || 60);
 
   // Wait for the title-bar slices that cover the current song name +
   // second line. fonts.ready alone does not guarantee those files are in.
@@ -235,7 +236,10 @@ async function setupExportPage(page, url, size, data, rate, preloadAssets) {
       if (typeof CONFIG !== "undefined" && CONFIG.HAND_IMG) {
         for (const side of Object.values(CONFIG.HAND_IMG)) {
           for (const grip of Object.values(side)) {
-            if (grip && grip.href) hrefs.add(grip.href);
+            if (!grip) continue;
+            if (grip.palm && grip.palm.href) hrefs.add(grip.palm.href);
+            if (grip.arm && grip.arm.href) hrefs.add(grip.arm.href);
+            if (grip.href) hrefs.add(grip.href);
           }
         }
       }
@@ -271,7 +275,7 @@ function noteFrame(hooks, frame, frameCount) {
 
 async function renderSingleWorker(browser, url, size, data, args, work, outPath, hooks) {
   const page = await browser.newPage();
-  await setupExportPage(page, url, size, data, args.rate, false);
+  await setupExportPage(page, url, size, data, args.rate, false, args.fps);
 
   const timing = await page.evaluate(() => ({
     start: window.chartStart,
@@ -339,7 +343,7 @@ async function renderParallelWorkers(openBrowser, url, size, data, args, work, o
       const b = await openBrowser();
       browsers.push(b);
       const p = await b.newPage();
-      await setupExportPage(p, url, size, data, args.rate, true);
+      await setupExportPage(p, url, size, data, args.rate, true, args.fps);
       return p;
     }));
 
@@ -529,8 +533,8 @@ async function renderOne(args, ctx) {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
 
   const { server, port } = await startStaticServer(ROOT);
-  // Pass --rate so the page's rate-dependent roll blur (扇形模糊 at rate==1) stays off during slow-mo.
-  const url = "http://127.0.0.1:" + port + "/index.html?export=1&rate=" + encodeURIComponent(String(args.rate));
+  // Pass --rate and --fps so rate-dependent roll blur and motion blur shutter match the export.
+  const url = "http://127.0.0.1:" + port + "/index.html?export=1&rate=" + encodeURIComponent(String(args.rate)) + "&fps=" + encodeURIComponent(String(args.fps));
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "bachi-frames-"));
   const hooks = {
     onFrame(frame, frameCount) {

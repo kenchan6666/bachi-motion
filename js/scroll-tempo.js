@@ -63,12 +63,26 @@
     return Math.abs(a + n * s - t) < 1e-6;
   }
 
+  var _piecesCache = typeof WeakMap === "function" ? new WeakMap() : null;
+
   function piecesOf(timeline) {
-    return (timeline || []).map(function (p) {
+    if (!timeline || !timeline.length) return [];
+    if (_piecesCache && typeof timeline === "object") {
+      var hit = _piecesCache.get(timeline);
+      if (hit && hit.len === timeline.length) return hit.pieces;
+    }
+    var pieces = timeline.map(function (p) {
       return { t: +p.t, duration: +p.duration, bpm: +p.bpm };
     }).filter(function (p) {
       return isFinite(p.t) && p.duration > 0 && p.bpm > 0;
     }).sort(function (a, b) { return a.t - b.t; });
+    var ref = 0;
+    for (var i = 0; i < pieces.length; i++) {
+      if (pieces[i].bpm > ref) ref = pieces[i].bpm;
+    }
+    var entry = { len: timeline.length, pieces: pieces, ref: ref > 0 ? ref : 120 };
+    if (_piecesCache && typeof timeline === "object") _piecesCache.set(timeline, entry);
+    return pieces;
   }
 
   /**
@@ -76,6 +90,12 @@
    * The opening piece is often the song BPM and is slower than 基本 BPM.
    */
   function referenceBpm(timeline) {
+    if (!timeline || !timeline.length) return 120;
+    piecesOf(timeline);
+    if (_piecesCache && typeof timeline === "object") {
+      var hit = _piecesCache.get(timeline);
+      if (hit && hit.len === timeline.length) return hit.ref;
+    }
     var pieces = piecesOf(timeline);
     var ref = 0;
     for (var i = 0; i < pieces.length; i++) {
@@ -90,16 +110,19 @@
     if (!pieces.length) return 0;
     var t = +tNote;
     if (!isFinite(t)) return pieces[0].bpm;
-    var i;
-    for (i = 0; i < pieces.length; i++) {
-      var p = pieces[i];
+    // Binary search last piece with p.t <= t + 1e-6
+    var lo = 0, hi = pieces.length - 1, idx = -1;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1;
+      if (pieces[mid].t <= t + 1e-6) { idx = mid; lo = mid + 1; }
+      else hi = mid - 1;
+    }
+    if (idx >= 0) {
+      var p = pieces[idx];
       if (t >= p.t - 1e-6 && t < p.t + p.duration - 1e-9) return p.bpm;
+      return p.bpm;
     }
-    var prev = null;
-    for (i = 0; i < pieces.length; i++) {
-      if (pieces[i].t <= t + 1e-6) prev = pieces[i];
-    }
-    return prev ? prev.bpm : pieces[0].bpm;
+    return pieces[0].bpm;
   }
 
   function noteBpm(bpm, timeline, tNote, ref) {

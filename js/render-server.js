@@ -78,6 +78,13 @@ function volumeField(value, fallback) {
   return n;
 }
 
+function fpsField(value, fallback) {
+  if (value == null || value === "") return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) throw new Error("帧率必须是正数，收到的是 " + value);
+  return n;
+}
+
 function songExt(name) {
   const ext = path.extname(String(name || "")).toLowerCase();
   return SONG_EXT[ext] ? ext : ".bin";
@@ -118,7 +125,7 @@ function materializeJobs(specJobs, dir) {
       hand: job.hand || "R",
       roll: job.roll || "自动滚奏",
       bignote: job.bignote || "single",
-      fps: job.fps == null ? 60 : Number(job.fps),
+      fps: fpsField(job.fps, 60),
       size: job.size || "1080p",
       workers: job.workers == null ? jobs.defaultWorkers() : Number(job.workers),
       sectionStart: optionalSeconds(job.sectionStart),

@@ -22,17 +22,17 @@ const CONFIG = {
   FULL_LIFT: 1,
   ROLL_REBOUND: 1 / 3,  // 保留兼容字段
   ROLL_PAIR_GAP: 0.12,  // 同手相邻两个滚奏音 ≤ 这个间隔 = 一对 (RR)/(LL)
-  ROLL_ROCK_DEG: 0,     // 滚奏回弹走纯垂直 3D 俯仰（不再左右甩角，杜绝雨刷怪异感）
-  ROLL_BOB_SCALE: 1,
+  ROLL_ROCK_DEG: 0,     // 滚奏全程焊死：棒不再绕捏点单独转 12°（保留键名供模糊计算兼容）
+  ROLL_BOB_SCALE: 1,    // 滚奏改为整只手带棒大抬回（不再缩成 1/3 点头）
   ROLL_RISE: 0.05,      // 滚奏对间下砸参考时长（BPM300 16分=50ms）
-  ROLL_DOWN_MAX: 0.072, // 滚奏对间快速加速下砸
-  ROLL_BOUNCE_RATIO: 0.34, // 一对内部「紧致垂直小弹」高度占比（约 36px 棒尖垂直弹起、手稳在低位）
-  ROLL_BOUNCE_PEAK_U: 0.44,// 小弹顶点时刻（触鼓即弹，紧接着扣下第二下）
-  ROLL_SECOND_PRESS_PX: 5, // 第二下仅手腕/手指轻压 5px，棒尖仍精准落在同一鼓点上不下滑
-  ROLL_LIFT_OUT_PX: 6,  // 滚奏抬起仅极轻微自然外展
-  ROLL_WRIST_TILT_SCALE: 0.45,
+  ROLL_DOWN_MAX: 0.075, // 滚奏对间从最高点加速下砸的最大用时
+  ROLL_BOUNCE_RATIO: 0.32, // 一对内部「小弹」高度占滚奏大抬回的比例
+  ROLL_BOUNCE_PEAK_U: 0.42,// 小弹顶点在一对间隔里的归一化时刻（碰完立刻弹起再加速压下）
+  ROLL_SECOND_PRESS_PX: 12,// 第二下手再往下补压的像素（保持焊死、不穿鼓）
+  ROLL_LIFT_OUT_PX: 8,  // 滚奏大抬回时略微外带
+  ROLL_WRIST_TILT_SCALE: 0.7, // 滚奏大抬回时整手+棒微后倒比例（焊死）
   ROLL_END_GRIP_KEEP: 0.04,   // 滚奏最后一下结束后多久切回单击握拳手图
-  BEND_PX: 42,          // 内刷/外刷弧线弯曲幅度
+  BEND_PX: 50,          // 内刷/外刷弧线弯曲幅度
   WOBBLE_DEG: 4,        // 保留：32 分扇形模糊的张角参考
   WOBBLE_DEG_SHORT: 4,
   WOBBLE_DUR: 0.08,
@@ -42,75 +42,61 @@ const CONFIG = {
   TAPE_LEN: 221,        // 胶带长度（略长于 1/3，手上面多露一截紫色）
   STUB: 76,             // 捏点以下的棒尾长度（约胶带 1/4~1/3）：穿过虎口继续藏到手背下面，圆头不会露在虎口里
   RING_W: 10,
-  NOD_PX: 1.5,          // 旧滚奏点头（像素）
-  SINGLE_FOLLOW: 1,     // 捏点锁死（握点不脱手）
-  SINGLE_FOLLOW_DENSE: 1,
-  // 棒尖比击中位置高出的像素（按谱面相邻间隔查表）
+  NOD_PX: 1.5,          // 旧滚奏点头（像素）；新滚奏手腕用 LIFT_PX * ROLL_BOB_SCALE
+  SINGLE_FOLLOW: 1,     // 单击完全固定：手+棒同一变换，跟手比例永远是 1（密度只缩抬起高度，不缩跟手）
+  SINGLE_FOLLOW_DENSE: 1, // 已停用：密击不再降低 follow（保留键以免旧调用读到 undefined）
+  // 棒尖比击中位置高出的像素（按同一手上一下间隔查表）
   LIFT_PX_DENSE: 52,    // 密串/纯 16 分滚串 ≲0.1s
   LIFT_PX_LIGHT: 140,   // 8+16 复合轻点兜底（实际按同组重音 × 0.75 ≈ 141px）
   LIFT_PX_8TH: 105,     // 纯 8 分连串 ~0.1–0.2s（后面不接 16 分对）
   LIFT_PX_SPARSE: 130,  // 普通散音 ~0.2–0.4s
   LIFT_PX_LONG: 200,    // 长散音 / 休息后第一下 ≳0.4s
-  LIFT_PX_COMPOUND_HEAVY: 188, // 复合重音（8 分后紧跟 16 分密对）
+  LIFT_PX_COMPOUND_HEAVY: 188, // 复合重音（8 分后紧跟 16 分密对），旧版幅度 185–190
   LIFT_COMPOUND_LIGHT_RATIO: 0.75, // 复合轻点 = 同组重音 × 0.75 ≈ 141px，重轻比 ≈ 1.33
   LIFT_PX_SLOW: 130,    // 兼容旧调用：等于普通散音
   LIFT_PX_FAST: 52,     // 兼容旧调用：等于密串
   LIFT_PX_FAST_MIN: 52,
-  LIFT_PX_WINDUP: 180,
-  LIFT_PX: 130,
-  KA_LIFT_PX: 14,
-  ROLL_LIFT_PX: 112,    // 滚奏清晰可读的垂直抬起（手腕只跟约一半，保留实拍轻松弹性）
-  LIFT_OUT_PX: 10,      // 咚举起时在自身垂直平面内微外展（不再夸张左右摆）
-  KA_STICK_OUT_DEG: 5,  // 咔棒近竖直微内收，手留在鼓下缘附近靠外撇摆腕打边
-  KA_GRIP_Y: 634,       // 咔接触时握点高度（贴近鼓下缘，不再像吊车爬到 536）
-  KA_TIP_OUT_PX: 14,    // 咔接触点相对 H.ka 沿棒伸出的距离：落在 1/11 点钟鼓边黑线上
-  KA_TIP_PAST_RATIO: 0.18, // 棒尖再沿棒伸出接触点，棒头露出鼓边外；冲击光仍用接触点
-  WRIST_TILT_DEG: 4.5,  // 实拍对照：单打抬起主要在垂直面做 3D 俯仰，仅微外展 ~4.5°（杜绝左右雨刷感）
+  LIFT_PX_WINDUP: 180,  // 不再用于「密串前预抬」；保留键以免旧调用读到 undefined
+  LIFT_PX: 130,         // 兼容旧调用：等于普通散音
+  KA_LIFT_PX: 14,       // 咔举起：在接触位上再往上送；与快串同量级，避免回弹跨度过大
+  ROLL_LIFT_PX: 150,    // 滚奏大抬回：任意一帧都能看出一只手低（在打）、一只手高（抬起）
+  LIFT_OUT_PX: 12,      // 咚举起时棒尖略向外；咔的外移靠宽站位，不靠这个小数
+  KA_STICK_OUT_DEG: 10, // 咔棒近竖直，只外倾一点（不再靠长棒斜着从画面下方够鼓边）
+  KA_GRIP_Y: 536,       // 咔接触时握点高度。手和棒锁定，不跟鼓身下缘一起挪
+  KA_TIP_OUT_PX: 14,    // 咔接触点相对 H.ka 沿棒伸出的距离：校准后接触点落在 1/11 点钟鼓边黑线上
+  KA_TIP_PAST_RATIO: 0.20, // 棒尖再沿棒伸出接触点，长度为可见棒身（黑环→接触点）的约 1/5；冲击光仍用接触点
+  WRIST_TILT_DEG: 5,    // 举起时整只手+棒绕手腕后倒 4–6°（焊死，棒相对手仍是 0°）
   WRIST_PX: 100,        // 握点沿棒往下到手腕的距离
-  // 伪 3D 垂直俯仰 + 纵向鞭打（手腕先下压、棒尖后甩下）+ 两段式手腕参数
-  PITCH_LEN_GROW: 0.15,       // 单击高举朝向俯拍镜头时的棒身投影伸长上限（手稳在低位、棒尖高扬）
-  ROLL_PITCH_LEN_GROW: 0.12,  // 滚奏俯仰投影伸长（棒尖垂直弹起、握点稳在低位）
-  ROLL_BOUNCE_FULCRUM_GROW: 0.035, // 一对内部小弹：棒尖垂直弹起约 38px、握点同向轻抬约 8px（不反向往下沉）
-  PITCH_TIP_GROW: 0.14,       // 棒尖抬近镜头时的微透视加粗
-  PALM_PITCH_SQUASH: 0.14,    // 手背翘起时的纵向透视压缩
-  PALM_PITCH_SCALE: 0.055,    // 手抬近镜头时的微放大
-  WHIP_DOWN_DEG: 0,           // 取消左右横向甩角（力量感靠纵向手腕领先 + 三次方加速下砸）
-  WHIP_REBOUND_DEG: 0,
-  WRIST_LEAD_PX: 18,          // 正攻下砸纵向鞭打：下砸中段手腕领先棒尖先往下压 ~18px，末 2 帧棒尖爆发甩进鼓皮
-  WRIST_BEND_MAX_DEG: 18,     // 手腕左右摆角上限（落在球形关节 ±20° 无缝区间内）
-  ELBOW_FOLLOW: 0.18,         // 前臂手肘锚点轻微跟随手腕，保持自然垂落感
-  SEESAW_MAX_GAP: 0.52,       // 同手间隔 ≤ 0.52s（含 BPM120 8分交替）走流畅连续弧线，不中途急停再起手
-  BLUR_SPEED_MIN: 14,         // 棒尖单帧速度 > 14px 启动纯向量木色动态模糊（无高耗 SVG 滤镜）
-  BLUR_SPEED_FULL: 52,        // 达到最大模糊强度的棒尖单帧速度
-  WINDUP: 0.10,
-  // 黄金平衡节奏：比拖拉版利落、比急躁版沉稳，蓄力与爆发下砸恰到好处
-  WINDUP_UP_MIN: 5.5 / 60,
-  WINDUP_UP_MAX: 7.8 / 60,
-  WINDUP_HOLD_MAX: 0,
-  WINDUP_LEAD_MAX: 0.33,
-  STRIKE_UPFLICK: 7.5 / 60,
-  STRIKE_DOWN_MIN: 4.8 / 60,  // 沉稳有力下砸 4.8–5.8 帧（既不拖沓也不急促）
-  STRIKE_DOWN_MAX: 5.8 / 60,
-  STRIKE_HIT: 0.0,
+  WINDUP: 0.10,         // 兼容旧调用：默认上抬（实际走 WINDUP_UP_*）
+  // 起手时机：抬到顶 0.08–0.12s，顶点可停 0–0.1s（≤6 帧），下砸 0.07–0.1s；整段 ≤0.33s。
+  WINDUP_UP_MIN: 6 / 60,  // 6 帧，越密越短
+  WINDUP_UP_MAX: 8 / 60,  // 8 帧，散音
+  WINDUP_HOLD_MAX: 0.10,  // 最多 6 帧停在顶点
+  WINDUP_LEAD_MAX: 0.33,  // 起手不早于击打前 0.33s（EARLY 门槛）
+  STRIKE_UPFLICK: 8 / 60,
+  STRIKE_DOWN_MIN: 5 / 60,// 下砸 5–6 帧（快才有力）
+  STRIKE_DOWN_MAX: 6 / 60,
+  STRIKE_HIT: 0.0,      // 接触瞬间零停顿，下一帧立刻反向弹起（发光/波纹由 FX 计时负责）
   STRIKE_HIT_DENSE: 0.0,
-  STRIKE_REBOUND: 0.145,      // 弹性回位居中（约 0.14–0.18s），收放自然
-  STRIKE_REBOUND_DENSE: 0.072,
-  HIT_KICK_DUR: 0.0,          // 关闭硬加的 3px 反冲抖动（回弹全由平滑弹性曲线与鼓震承担）
-  HIT_KICK_BACK_PX: 0,
-  HIT_KICK_LIFT_PX: 0,
-  DRUM_SHAKE_DUR: 0.042,      // 鼓皮受击压沉回弹窗口略加长，让重击更有重量感
-  DRUM_SHAKE_SCALE: 0.028,    // 接触瞬间鼓面轻震 2.8%（更扎实有力）
-  DRUM_SHAKE_DY: 3.8,         // 接触瞬间鼓皮下沉 3.8px
-  IMPACT_DUR: 0.042,          // 击中光+波纹更利落饱满
-  IMPACT_KA_DUR: 0.068,       // 蓝色咔击中圈略留久一点，边缘提示更清楚
-  IMPACT_ROLL_DUR: 0.028,
-  // 落点侧局部击中光晕 + 冲击圈/白芯/放射线
+  STRIKE_REBOUND: 0.133,
+  STRIKE_REBOUND_DENSE: 0.066,
+  HIT_KICK_DUR: 0.042,  // 击中后力道传回：手带棒整体微回顿的窗口（t>hitTime，不破坏接触帧贴面）
+  HIT_KICK_BACK_PX: 4,  // 回顿沿棒退回像素
+  HIT_KICK_LIFT_PX: 8,  // 回顿顺势弹出像素
+  DRUM_SHAKE_DUR: 0.028,// 鼓轻震只在击中那一帧出现，不延到回弹帧
+  DRUM_SHAKE_SCALE: 0.020, // 接触帧鼓轻震约 2%（scale = 0.980）
+  DRUM_SHAKE_DY: 2.2,   // 接触帧鼓皮下沉像素
+  IMPACT_DUR: 0.028,    // 击中光+波纹只在击中那一帧亮起（绝不延到回弹帧）
+  IMPACT_KA_DUR: 0.068, // 蓝色咔击中圈略留久一点，边缘提示更清楚
+  IMPACT_ROLL_DUR: 0.020,
+  // 落点侧局部击中光晕 + 冲击圈/白芯/放射线（汐月 2026-11-20 5b9a）。
+  // 哚再收一档（尺寸 0.76、不透明度 0.60，由 0.20→0.12）；哔保持原值。
   HIT_GLOW: {
     don: {
-      rx: 34, ry: 22, op: 0.22,
-      maxR: 30, stroke: 4.0, ringOp: 0.78,
-      coreRx: 8.5, coreRy: 5.8, coreStroke: 2.0, coreOp: 0.80,
-      rayLen: 8.5, rayStroke: 2.2, rayOp: 0.72,
+      rx: 28, ry: 18, op: 0.12,            // was 36×24 / 0.20
+      maxR: 25.84, stroke: 3.42, ringOp: 0.57,
+      coreRx: 7.22, coreRy: 4.94, coreStroke: 1.67, coreOp: 0.588,
+      rayLen: 6.84, rayStroke: 1.82, rayOp: 0.51,
     },
     ka: {
       rx: 46, ry: 30, op: 0.32,
@@ -174,35 +160,16 @@ const CONFIG = {
   //   axisDeg = 图里「棒尖方向」的角度（屏幕坐标，-90 = 正上）；画的时候把它转到当前鼓棒的方向
   //   scale   = 图片缩放（让手和鼓的比例接近 hand_back_draft_v1.jpg）
   //   band    = 可选的腕带矩形（图片像素坐标 {x,y,w,h}），null = 腕带画在胶带上
-  HAND_IMG: {   // 两段式手掌+前臂球形腕关节素材（保留原整臂字段兼容）。pinch = 拇指食指捏点（0px 锁死鼓棒）。
-    R: {
-      roll: {
-        href: "assets/右手_滚奏捏棒.png", w: 835, h: 1942, pinch: [164, 672], axisDeg: -102.4, scale: 0.48, band: null,
-        palm: { href: "assets/右手_滚奏捏棒_手掌.png", w: 303, h: 473, pinch: [83, 39], wrist: [221.1, 422.4] },
-        arm:  { href: "assets/右手_滚奏捏棒_前臂.png", w: 605, h: 971, wrist: [84.1, 84.4], axisDeg: -113.45 },
-      },
-      single: {
-        href: "assets/右手_单击握拳.png", w: 849, h: 1939, pinch: [142, 662], axisDeg: -100.6, scale: 0.48, band: null,
-        palm: { href: "assets/右手_单击握拳_手掌.png", w: 313, h: 480, pinch: [89, 54], wrist: [235.5, 431.8] },
-        arm:  { href: "assets/右手_单击握拳_前臂.png", w: 629, h: 979, wrist: [79.5, 79.8], axisDeg: -113.63 },
-      },
-    },
-    L: {
-      roll: {
-        href: "assets/左手_滚奏捏棒.png", w: 835, h: 1942, pinch: [670, 672], axisDeg: -77.6, scale: 0.48, band: null,
-        palm: { href: "assets/左手_滚奏捏棒_手掌.png", w: 303, h: 473, pinch: [219, 39], wrist: [80.9, 422.4] },
-        arm:  { href: "assets/左手_滚奏捏棒_前臂.png", w: 603, h: 971, wrist: [517.9, 84.4], axisDeg: -66.55 },
-      },
-      single: {
-        href: "assets/左手_单击握拳.png", w: 849, h: 1939, pinch: [706, 662], axisDeg: -79.4, scale: 0.48, band: null,
-        palm: { href: "assets/左手_单击握拳_手掌.png", w: 313, h: 480, pinch: [223, 54], wrist: [76.5, 431.8] },
-        arm:  { href: "assets/左手_单击握拳_前臂.png", w: 628, h: 979, wrist: [547.5, 79.8], axisDeg: -66.37 },
-      },
-    },
+  HAND_IMG: {   // 只有手的 PNG（棒子位置留空）。pinch = 拇指和食指之间缝隙在捏点那一行的中心（图片像素）= 鼓棒旋转轴；
+                //   锚点.txt 给的是缝隙最下端（胶带在手里的最下端），棒尾比它再往下一截，藏在手背下面
+    R: { roll:   { href: "assets/右手_滚奏捏棒.png", w: 835, h: 1942, pinch: [164, 672], axisDeg: -102.4, scale: 0.48, band: null },
+         single: { href: "assets/右手_单击握拳.png", w: 849, h: 1939, pinch: [142, 662], axisDeg: -100.6, scale: 0.48, band: null } },
+    L: { roll:   { href: "assets/左手_滚奏捏棒.png", w: 835, h: 1942, pinch: [670, 672], axisDeg: -77.6, scale: 0.48, band: null },
+         single: { href: "assets/左手_单击握拳.png", w: 849, h: 1939, pinch: [706, 662], axisDeg: -79.4, scale: 0.48, band: null } },
   },
   PIVOT_Y: { img: 700, vector: 806, none: 806 },   // 捏点高度：图片手露到手腕；矢量手裁到指关节
   DON_RISE: 0.025, DON_FALL: 0.2,           // 咚：接触帧即亮起(0.75→1.0)，0.2s 退回
-  KA_DUR: 0.135, KA_ROLL_DUR: 0.075, KA_W: 20, KA_SPAN: 108, // 咔：宽幅饱和蓝光沿半边鼓缘亮起，单打和滚奏都一眼看清
+  KA_DUR: 0.135, KA_ROLL_DUR: 0.075, KA_W: 20, KA_SPAN: 108, // 咔：宽幅饱和蓝光沿同侧鼓缘亮起，单打和滚奏都一眼看清
   GOLD_DUR: 0.35, GOLD_W: 16, GOLD_KA_SPAN: 68,  // 插音金光；咔插音弧略宽于青光，仍留在落点一侧
   SECOND_HIT: 0.8,                          // 滚奏第二下亮度/光宽 80%
   TRAIL_STEP: 1 / 60,   // 单击残影每 1 帧（60fps）留 1 层
@@ -231,8 +198,8 @@ const GEOM = {
     // kaAng：咔在近端鼓边的位置（0=右，-90=上）。右手约 1 点钟 -55°，左手镜像 11 点钟 235°。
     // 闲置/预备：棒尖在鼓心咚位上方悬停，两棒倒V；idle 坐标已不用（姿势由 singleIdlePose 算）。
     // don 是落点（汐月锁定 y=314）；donLen 只用来定棒长（跟手焊死用），落点下移时棒长不变。
-    L: { pivot: { x: 255, y: 806 }, elbow: { x: 20, y: 1260 }, don: { x: 350, y: 314 }, donLen: { x: 350, y: 272 }, kaAng: 226, out: -1, rest: { x: 342, y: 226 }, idle: { x: 360, y: 410 } },
-    R: { pivot: { x: 545, y: 806 }, elbow: { x: 780, y: 1260 }, don: { x: 450, y: 314 }, donLen: { x: 450, y: 272 }, kaAng: -46, out: 1, rest: { x: 458, y: 226 }, idle: { x: 440, y: 410 } },
+    L: { pivot: { x: 255, y: 806 }, don: { x: 350, y: 314 }, donLen: { x: 350, y: 272 }, kaAng: 226, out: -1, rest: { x: 342, y: 226 }, idle: { x: 360, y: 410 } },
+    R: { pivot: { x: 545, y: 806 }, don: { x: 450, y: 314 }, donLen: { x: 450, y: 272 }, kaAng: -46, out: 1, rest: { x: 458, y: 226 }, idle: { x: 440, y: 410 } },
   },
 };
 // 咔接触点：鼓边黑线上（grow=0）。棒头再沿棒伸出 KA_TIP_OUT_PX。
@@ -362,10 +329,10 @@ function followFromScale(_scale) {
   return 1;
 }
 
-/** 咔顶点封顶：允许咔棒尖高扬到谱面条下缘附近（留足 135–160px 挥击落差，打咔更有拍击力量感）。 */
+/** 咔顶点封顶：让棒尖顶点停在谱面条下沿 y=108 再往下 10px 的高度（不伸进谱面条，且约齐咚 188 顶点）。 */
 function kaMaxLiftPx(hand) {
   const ka = singleContactPose(hand, "ka");
-  const minLocalY = sceneInvPt({ x: 0, y: 86 }).y;
+  const minLocalY = sceneInvPt({ x: 0, y: 108 + 10 }).y;
   return Math.max(0, ka.tip.y - minLocalY);
 }
 
@@ -566,7 +533,6 @@ function getChartIdx() {
   }
   if (!isFinite(minSpeedFactor)) minSpeedFactor = 1;
 
-  // 单击复合角色 Map（只算一次）
   const singles = [];
   for (let i = 0; i < evs.length; i++) if (evs[i].grip !== "roll") singles.push(evs[i]);
   const groups = singleTimeGroups(singles);
@@ -694,19 +660,7 @@ function lerpPose(a, b, u, L) {
   const lenA = V.len(V.sub(a.tip, a.grip));
   const lenB = V.len(V.sub(b.tip, b.grip));
   const len = isFinite(L) ? L : lenA + (lenB - lenA) * u;
-  const base = weldSnap(tip, grip, len);
-  const pA = isFinite(+a.pitch) ? +a.pitch : 0;
-  const pB = isFinite(+b.pitch) ? +b.pitch : 0;
-  base.pitch = pA + (pB - pA) * u;
-  const hdA = isFinite(+a.handDeg) ? +a.handDeg : base.deg;
-  const hdB = isFinite(+b.handDeg) ? +b.handDeg : base.deg;
-  const sdA = isFinite(+a.stickDeg) ? +a.stickDeg : base.deg;
-  const sdB = isFinite(+b.stickDeg) ? +b.stickDeg : base.deg;
-  // Blend any hand-stick whip offset smoothly while preserving grip->tip base angle
-  const offA = hdA - sdA, offB = hdB - sdB;
-  base.stickDeg = base.deg;
-  base.handDeg = base.deg + offA + (offB - offA) * u;
-  return base;
+  return weldSnap(tip, grip, len);
 }
 
 /** 举起时整组绕手腕后倒；棒相对手仍是 0°，握点不滑动。 */
@@ -801,26 +755,6 @@ function rollBobBetween(t, ta, tb) {
 function easeInOut(s) { const x = clamp01(s); return 1 - (1 - x) * (1 - x); }
 function easeInQuad(s) { const x = clamp01(s); return Math.pow(x, 3.0); }  // 越砸越快，最后1-2帧加速最明显
 function easeOutQuad(s) { const x = clamp01(s); return 1 - Math.pow(1 - x, 2.2); } // 碰到立刻高速弹回
-/** 柔和收棒回位：用于打完散音后自然落回居中待机，末端三次方丝滑刹停，彻底消除回位抽搐感。 */
-function softSettleEase(s) {
-  const x = clamp01(s);
-  return 1 - Math.pow(1 - x, 3.0);
-}
-/** 物理弹性反弹出手：触鼓瞬间初速快，迅速冲向高点并柔和滚过顶点（蓄力饱满、无定格）。 */
-function elasticReboundEase(s) {
-  const x = clamp01(s);
-  return 1 - Math.pow(1 - x, 2.15);
-}
-/** 从待机利落提棒：柔和起步不突兀，同时比纯 S 曲线更干脆。 */
-function crispLiftEase(s) {
-  const x = clamp01(s);
-  return 0.55 * smooth(x) + 0.45 * (1 - Math.pow(1 - x, 1.9));
-}
-/** 爆发鞭打下砸（力量感核心）：顶点蓄力柔和转入，加速砸进鼓面（沉稳不急促）。 */
-function whipDownEase(s) {
-  const x = clamp01(s);
-  return Math.pow(x, 2.55);
-}
 /** 真正的两头慢中间快。注意 easeInOut 历史名其实是 ease-out，回弹不要再用它。 */
 function easeInOutCubic(s) {
   const x = clamp01(s);
@@ -942,8 +876,8 @@ function longRestWindow(tPrev, tNext) {
 }
 
 /**
- * 长休止一律收回鼓心倒V；若下一击是咔，休止窗结束后用一条连续弧线同步外摆＋抬手，
- * 不再先水平滑动再直角往上抬。
+ * 长休止一律收回鼓心倒V；若下一击是咔，休止窗结束后再在待机高度横移到咔预备位，然后按表抬手。
+ * 短间隔（没有 REST 窗）仍在回弹阶段直接到下一击预备位，避免把换面挤进抬手窗。
  */
 function restParkPlan(hand, tPrev, tHit, nextFace) {
   const approachFace = nextFace === "ka" ? "ka" : "don";
@@ -955,11 +889,10 @@ function restParkPlan(hand, tPrev, tHit, nextFace) {
     return { park: true, restFace: "don", approachFace, tSlideStart: Infinity, tSlideEnd: -Infinity, slideDist: 0, slideDur: 0, tReady: -Infinity };
   }
   const slideDist = tipDistIdleToIdle(hand, "don", "ka");
+  const slideDur = travelDur(slideDist, 6 / 60, 5 / 60, 0.10);
   const tSlideStart = restW.t1;
-  // 弧线外摆在休止窗结束后立即柔和起步，并与抬手窗重叠，在到达顶点附近完成换面（零直角折线）
-  const slideDur = Math.max(0.14, Math.min(0.22, (tHit - tSlideStart) * 0.68));
   const tSlideEnd = tSlideStart + slideDur;
-  return { park: true, restFace: "don", approachFace, tSlideStart, tSlideEnd, slideDist, slideDur, tReady: tSlideStart };
+  return { park: true, restFace: "don", approachFace, tSlideStart, tSlideEnd, slideDist, slideDur, tReady: tSlideEnd };
 }
 
 function parkIdleState(plan, t) {
@@ -973,8 +906,9 @@ function parkIdleState(plan, t) {
   if (t >= plan.tSlideEnd) {
     return { idleFace: plan.approachFace, idleFaceFrom: plan.approachFace, idleBlend: 1 };
   }
-  const s = clamp01((t - plan.tSlideStart) / plan.slideDur);
-  return { idleFace: plan.approachFace, idleFaceFrom: "don", idleBlend: smooth(s) };
+  const s = (t - plan.tSlideStart) / plan.slideDur;
+  const u = travelEase(s, plan.slideDist, plan.slideDur);
+  return { idleFace: plan.approachFace, idleFaceFrom: "don", idleBlend: u };
 }
 
 function withParkIdle(ph, plan, t) {
@@ -1097,7 +1031,7 @@ function liftHeightPx(contact) {
   return liftHeightFromGap(chartPrevGapOf(contact));
 }
 
-/** 固定起手窗口：抬到顶 0.10–0.14s（越密越短），取消顶点定格（hold=0），连续抛物线转入鞭打下砸。 */
+/** 固定起手窗口：抬到顶 0.08–0.12s（越密越短），顶点可停 0–0.1s，下砸 0.07–0.1s；总长 ≤0.33s。 */
 function windupTimes(dt) {
   const dense = CONFIG.LIFT_DT_DENSE || 0.10;
   const sparse = CONFIG.LIFT_DT_SPARSE || 0.40;
@@ -1105,14 +1039,15 @@ function windupTimes(dt) {
   if (isFinite(dt) && dt < sparse) {
     u = dt <= dense ? 0 : clamp01((dt - dense) / (sparse - dense));
   }
-  const upMin = CONFIG.WINDUP_UP_MIN || 0.10;
-  const upMax = CONFIG.WINDUP_UP_MAX || 0.14;
-  const dnMin = CONFIG.STRIKE_DOWN_MIN || 5 / 60;
-  const dnMax = CONFIG.STRIKE_DOWN_MAX || 6.5 / 60;
+  const upMin = CONFIG.WINDUP_UP_MIN || 0.08;
+  const upMax = CONFIG.WINDUP_UP_MAX || 0.12;
+  const dnMin = CONFIG.STRIKE_DOWN_MIN || 0.07;
+  const dnMax = CONFIG.STRIKE_DOWN_MAX || 0.10;
   const up = upMin + (upMax - upMin) * u;
   const down = dnMin + (dnMax - dnMin) * u;
-  const hold = 0; // 取消空中停顿，过顶是连续抛物线拐点
-  return { up, hold, down, lead: up + down, u };
+  const leadMax = (CONFIG.WINDUP_LEAD_MAX || 0.33) - 0.012; // 留约 1 帧给 EARLY 严格不等式
+  const hold = Math.min(0.04 * u, CONFIG.WINDUP_HOLD_MAX || 0.10, Math.max(0, leadMax - up - down));
+  return { up, hold, down, lead: up + hold + down, u };
 }
 
 /** 间隔 → 0（≤16 分）.. 1（≥8 分）。和 densityScale 同一条分界，连续。 */
@@ -1136,32 +1071,9 @@ function strikeTimes(dt) {
   };
 }
 
-/** 查对侧手在 (tLo, tHi) 内的击中时刻，用来让连续交替单击形成自然的「翘翘板」节奏（一手触鼓、另一手正到最高点）。 */
-function otherHandStrokePeak(hand, tLo, tHi) {
-  const other = hand === "R" ? "L" : "R";
-  const otr = state.tracks && state.tracks[other];
-  if (!otr || !otr.length) return NaN;
-  const gap = tHi - tLo;
-  const minT = tLo + gap * 0.30;
-  const maxT = tHi - gap * 0.30;
-  let best = NaN;
-  let bestDist = Infinity;
-  const mid = (tLo + tHi) * 0.5;
-  let i = Math.max(0, lastIndexLe(otr, minT, 0));
-  for (; i < otr.length; i++) {
-    const t = otr[i].t;
-    if (t > maxT) break;
-    if (t >= minT) {
-      const d = Math.abs(t - mid);
-      if (d < bestDist) { bestDist = d; best = t; }
-    }
-  }
-  return best;
-}
-
 /**
- * 把目标时值塞进两击间隔：宽间隔（> SEESAW_MAX_GAP）回居中倒 V 休息，再一条弧线抬砸；
- * 连续交替（≤ SEESAW_MAX_GAP）不回静止待机，直接走弹性翘翘板弧线。
+ * 把目标时值塞进两击间隔：够宽就击中后回预备，在固定起手窗之前停稳，再抬再砸；
+ * 不够就丢掉预备，直接两落点之间起落。不把上抬拉长去填满空隙（那会 EARLY / 蓄力太久）。
  */
 function strikeFit(gap, opts) {
   const prev = (opts && isFinite(opts.prevGap)) ? opts.prevGap : gap;
@@ -1169,24 +1081,28 @@ function strikeFit(gap, opts) {
   const face = opts && opts.fromFace;
   const toFace = ((opts && opts.toFace) || face) === "ka" ? "ka" : "don";
   const hand = (opts && opts.hand) || "R";
+  const heightB = (opts && isFinite(opts.height)) ? opts.height : (CONFIG.LIFT_PX_LONG || 160);
   const needReb = reboundMinDur(hand, face, toFace);
   // 必须在 REST 窗（上一击后 0.35s）之前停稳
-  const rebound = Math.min(0.24, Math.max(tm.rebound, needReb));
-  const hold = 0;
+  const rebound = Math.min(0.25, Math.max(tm.rebound, needReb));
+  const hold = tm.hold || 0;
   if (!isFinite(gap) || gap > 4) return Object.assign({}, tm, { rebound, hold, idleMid: true });
   const rest = gap - tm.hit;
   if (rest <= 1e-6) {
     const hit = Math.min(tm.hit, gap * 0.25);
     return { hit: hit, rebound: 0, upflick: 0, hold: 0, down: Math.max(1e-4, gap - hit), u: tm.u, idleMid: false };
   }
-  const lead = tm.upflick + tm.down;
-  const seesawCap = CONFIG.SEESAW_MAX_GAP || 0.54;
-  if (gap > seesawCap && rest >= rebound + lead) {
-    return { hit: tm.hit, rebound, upflick: tm.upflick, hold: 0, down: tm.down, u: tm.u, idleMid: true };
+  const lead = tm.upflick + hold + tm.down;
+  if (rest >= rebound + lead) {
+    return { hit: tm.hit, rebound, upflick: tm.upflick, hold, down: tm.down, u: tm.u, idleMid: true };
   }
-  // 连续演奏区间：不回静止待机，走弹性连续弧线。
+  // 时间不够走完整预备路径：不回预备，直接两落点之间起落。
   if (rest >= tm.down + tm.upflick) {
-    return { hit: tm.hit, rebound: 0, upflick: rest - tm.down, hold: 0, down: tm.down, u: tm.u, idleMid: false };
+    return {
+      hit: tm.hit, rebound: 0, upflick: tm.upflick,
+      hold: Math.min(hold, rest - tm.down - tm.upflick),
+      down: tm.down, u: tm.u, idleMid: false,
+    };
   }
   if (rest >= tm.down) {
     return { hit: tm.hit, rebound: 0, upflick: Math.max(0, rest - tm.down), hold: 0, down: tm.down, u: tm.u, idleMid: false };
@@ -1234,53 +1150,45 @@ function windupLeadClamp(tb, down, hold, up, notBefore) {
   return { tDown, tHoldStart, tUpStart, upDur: Math.max(1e-6, tHoldStart - tUpStart), holdDur: Math.max(0, tDown - tHoldStart) };
 }
 
-/** 结合下一击间隔：即将进入快段时适度收紧起手，利落而不急躁。 */
-function crispWindupPair(b, tm) {
-  const nextFast = b && isFinite(b.nextGap) && b.nextGap <= 0.18;
-  const up = nextFast
-    ? Math.max(CONFIG.WINDUP_UP_MIN || 5.5 / 60, Math.min(0.105, tm.upflick))
-    : Math.max(CONFIG.WINDUP_UP_MIN || 5.5 / 60, Math.min(0.132, tm.upflick));
-  const down = nextFast
-    ? Math.max(CONFIG.STRIKE_DOWN_MIN || 4.8 / 60, Math.min(0.088, tm.down))
-    : Math.max(CONFIG.STRIKE_DOWN_MIN || 4.8 / 60, Math.min(CONFIG.STRIKE_DOWN_MAX || 5.8 / 60, tm.down));
-  return { up, down };
-}
-
-/** 单击接近落点：长休止停鼓心倒V → 利落弧线抬起 → 爆发下砸。 */
+/** 单击接近落点：长休止停鼓心倒V（下一击是咔则休止结束后横移到咔预备位）→ 固定窗口抬到顶（可短停）→ 加速下砸。 */
 function singleApproach(t, b, hand) {
   const h = hand || "R";
   const face = b.face === "ka" ? "ka" : "don";
   const tm = strikeTimes(prevGapOf(b));
+  const height = liftHeightPx(b);
   const plan = restParkPlan(h, -Infinity, b.t, face);
-  const { up, down } = crispWindupPair(b, tm);
-  const w = windupLeadClamp(b.t, down, 0, up, plan.tReady);
+  const distUp = tipDistIdleToRaised(h, face, height);
+  const distDown = tipDistContactToRaised(h, face, height);
+  const up = travelDur(distUp, tm.upflick, CONFIG.WINDUP_UP_MIN || 0.10, 0.22);
+  const down = downTravelDur(distDown, tm.down, CONFIG.STRIKE_DOWN_MIN || 5 / 60, 0.14);
+  const w = windupLeadClamp(b.t, down, tm.hold || 0, up, plan.tReady);
   const idleHit = { idleFace: face, idleFaceFrom: face, idleBlend: 1 };
-  if (t >= b.t) return Object.assign({ lift: 0, idle: 0, whip: 0 }, idleHit);
+  if (t >= b.t) return Object.assign({ lift: 0, idle: 0 }, idleHit);
   if (t >= w.tDown) {
-    const s = clamp01((t - w.tDown) / Math.max(1e-6, down));
-    return Object.assign({ lift: 1 - whipDownEase(s), idle: 0, whip: Math.sin(Math.PI * s) }, idleHit);
+    const s = (t - w.tDown) / Math.max(1e-6, down);
+    return Object.assign({ lift: 1 - easeInDown(s, distDown, down), idle: 0 }, idleHit);
   }
+  if (t >= w.tHoldStart) return Object.assign({ lift: 1, idle: 0 }, idleHit);
   if (t >= w.tUpStart) {
-    const s = clamp01((t - w.tUpStart) / Math.max(1e-6, w.upDur));
-    const u = crispLiftEase(s);
-    return withParkIdle({ lift: 1, idle: 1 - u, whip: 0 }, plan, t);
+    const s = (t - w.tUpStart) / w.upDur;
+    return Object.assign({ lift: 1, idle: 1 - travelEase(s, distUp, w.upDur) }, idleHit);
   }
-  return withParkIdle({ lift: 0, idle: 1, whip: 0 }, plan, t);
+  return withParkIdle({ lift: 0, idle: 1 }, plan, t);
 }
 
-/** 单击打完：触鼓后用三次方缓出自然卸力回位鼓心倒V（不急停抽搐；打完咔先轻弹离鼓边再柔落）。 */
+/** 单击打完：落点上留出发光的击中帧，立刻像皮球弹回预备高度（回弹≈下砸速度）。 */
 function singleDepart(t, a, hand) {
   const h = hand || "R";
   const face = a.face === "ka" ? "ka" : "don";
   const tm = strikeTimes(prevGapOf(a));
-  const reb = face === "ka" ? 0.26 : 0.24;
-  if (t - a.t < tm.hit) return { lift: 0, idle: 0, whip: 0, drift: { x: 0, y: 0 } };
+  const reb = Math.min(0.25, Math.max(tm.rebound, reboundMinDur(h, face)));
+  if (t - a.t < tm.hit) return { lift: 0, idle: 0 };
   const s = clamp01((t - a.t - tm.hit) / Math.max(1e-6, reb));
-  const drift = face === "ka" ? { x: 0, y: -22 * Math.sin(Math.PI * s) } : { x: 0, y: 0 };
-  return { lift: 0, idle: softSettleEase(s), whip: 0, drift };
+  const dist = tipDistContactToIdle(h, face);
+  return { lift: 0, idle: travelEase(s, dist, reb) };
 }
 
-/** 两下单击之间：宽间隔自然卸力回待机再利落起手；快段走紧凑弹性翘翘板，不抽搐。 */
+/** 两下单击之间：够宽就弹回倒V，在固定起手窗之前停稳再打下一击；更密就在两落点之间起落，不回预备。 */
 function singleBetween(t, a, b, scale, hand) {
   const h = hand || "R";
   const gap = b.t - a.t;
@@ -1292,88 +1200,73 @@ function singleBetween(t, a, b, scale, hand) {
   const zero = { x: 0, y: 0 };
   const plan = restParkPlan(h, ta, tb, faceB);
   let tm = tm0;
-  if (tm.idleMid) {
-    // 宽间隔给足 0.24–0.28s 三次方柔和回位（仍在 REST_AFTER=0.35s 前停稳，彻底消除抽搐急刹）
-    const wantReb = faceA === "ka" ? 0.26 : 0.24;
-    const maxAvailReb = Math.max(0.14, Math.min(0.28, gap - (tm.upflick + tm.down + 0.04)));
-    tm = Object.assign({}, tm, { rebound: Math.min(wantReb, maxAvailReb) });
+  if (tm.idleMid && plan.park) {
+    const needReb = reboundMinDur(h, faceA, "don");
+    tm = Object.assign({}, tm, { rebound: Math.min(0.25, Math.max(tm.rebound, needReb)) });
   }
-  if (t < ta + tm.hit) return withParkIdle({ lift: 0, idle: 0, whip: 0, base: a.target, drift: zero }, plan, t);
+  if (t < ta + tm.hit) return withParkIdle({ lift: 0, idle: 0, base: a.target, drift: zero }, plan, t);
 
   if (tm.idleMid) {
+    const rebFace = plan.park ? "don" : faceB;
     const tRebEnd = ta + tm.hit + tm.rebound;
-    const { up, down } = crispWindupPair(b, tm);
-    const w = windupLeadClamp(tb, down, 0, up, Math.max(tRebEnd, plan.tReady));
+    const distUp = tipDistIdleToRaised(h, faceB, heightB);
+    const distDown = tipDistContactToRaised(h, faceB, heightB);
+    const up = travelDur(distUp, tm.upflick, CONFIG.WINDUP_UP_MIN || 0.10, 0.22);
+    const down = downTravelDur(distDown, tm.down, CONFIG.STRIKE_DOWN_MIN || 5 / 60, 0.14);
+    const w = windupLeadClamp(tb, down, tm.hold || 0, up, Math.max(tRebEnd, plan.tReady));
     const idleHit = { idleFace: faceB, idleFaceFrom: faceB, idleBlend: 1 };
     if (t < tRebEnd) {
       const dur = Math.max(1e-6, tm.rebound);
-      const s = clamp01((t - ta - tm.hit) / dur);
-      const drift = faceA === "ka" ? { x: 0, y: -22 * Math.sin(Math.PI * s) } : zero;
-      return withParkIdle({ lift: 0, idle: softSettleEase(s), whip: 0, base: a.target, drift }, plan, t);
+      const s = (t - ta - tm.hit) / dur;
+      const dist = tipDistContactToIdle(h, faceA, rebFace);
+      return withParkIdle({ lift: 0, idle: travelEase(s, dist, dur), base: a.target, drift: zero }, plan, t);
     }
     if (t < w.tUpStart) {
-      return withParkIdle({ lift: 0, idle: 1, whip: 0, base: a.target, drift: zero }, plan, t);
+      return withParkIdle({ lift: 0, idle: 1, base: a.target, drift: zero }, plan, t);
+    }
+    if (t < w.tHoldStart) {
+      const s = (t - w.tUpStart) / w.upDur;
+      return Object.assign({ lift: 1, idle: 1 - travelEase(s, distUp, w.upDur), base: b.target, drift: zero }, idleHit);
     }
     if (t < w.tDown) {
-      const s = clamp01((t - w.tUpStart) / Math.max(1e-6, w.upDur));
-      return withParkIdle({ lift: 1, idle: 1 - crispLiftEase(s), whip: 0, base: b.target, drift: zero }, plan, t);
+      return Object.assign({ lift: 1, idle: 0, base: b.target, drift: zero }, idleHit);
     }
-    const s = clamp01((t - w.tDown) / Math.max(1e-6, down));
-    return Object.assign({ lift: 1 - whipDownEase(s), idle: 0, whip: Math.sin(Math.PI * s), base: b.target, drift: zero }, idleHit);
+    const s = (t - w.tDown) / Math.max(1e-6, down);
+    return Object.assign({ lift: 1 - easeInDown(s, distDown, down), idle: 0, base: b.target, drift: zero }, idleHit);
   }
 
-  // 连续弹性翘翘板：慢/中速保留爆发蓄力与鞭打，高速密串（同手间隔 ≤0.20s，如 BPM200-320+ 正攻）
-  // 平滑过渡为连续谐波弹性反弹（消除高点停滞 2 帧再单帧瞬移 35px 的频闪卡顿感）。
+  const mid = V.lerp(a.target, b.target, smooth(clamp01((t - ta) / gap)));
+  const dist = tipDistContacts(h, faceA, faceB);
+  const distRise = tipDistContactToRaised(h, faceB, heightB) + (faceA === faceB ? 0 : dist);
   const tHitEnd = ta + tm.hit;
-  const avail = Math.max(1e-6, tb - tHitEnd);
-  const fastBlend = clamp01((0.20 - gap) / (0.20 - 0.11));
-  const otherPeak = otherHandStrokePeak(h, tHitEnd, tb);
-  const accelerating = isFinite(b.nextGap) && b.nextGap < gap * 0.72;
-  const downCap = accelerating ? (CONFIG.STRIKE_DOWN_MIN || 4.2 / 60) : (CONFIG.STRIKE_DOWN_MAX || 5.2 / 60);
-  const downFrac = 0.42 + 0.08 * fastBlend; // 高速趋近对称 0.50，上下帧数均衡不卡顿
-  const defaultDown = Math.min(avail * downFrac, downCap);
-  let peakT = tb - defaultDown;
-  if (isFinite(otherPeak) && !accelerating) {
-    peakT = 0.5 * otherPeak + 0.5 * peakT;
+  const up2 = travelDur(distRise, tm.upflick, CONFIG.WINDUP_UP_MIN || 0.10, 0.22);
+  const down2 = downTravelDur(distRise, tm.down, CONFIG.STRIKE_DOWN_MIN || 5 / 60, 0.14);
+  const w = windupLeadClamp(tb, down2, tm.hold || 0, up2, tHitEnd);
+  if (t < w.tUpStart) {
+    return { lift: 0, idle: 0, base: mid, drift: zero };
   }
-  const minPeakT = tHitEnd + avail * (0.42 + 0.05 * fastBlend);
-  const maxPeakT = tb - Math.min(avail * (0.30 + 0.17 * fastBlend), downCap);
-  peakT = Math.max(minPeakT, Math.min(maxPeakT, peakT));
-  const linU = clamp01((t - ta) / gap);
-  const horizU = smooth(linU) * (1 - fastBlend) + linU * fastBlend;
-  const mid = V.lerp(a.target, b.target, horizU);
-  const upExp = 2.15 - 0.80 * fastBlend;   // 2.15（中慢速快弹）→ 1.35（300+ BPM 丝滑谐波弹）
-  const dnExp = 2.55 - 1.20 * fastBlend;   // 2.55（中慢速爆发砸）→ 1.35（300+ BPM 均匀加速落，不再末帧瞬移）
-  const whipScale = 1 - fastBlend;         // 高速密串取消顶点手腕反向拉扯，手棒完全同频共振
-  if (t <= peakT) {
-    const u = clamp01((t - tHitEnd) / Math.max(1e-6, peakT - tHitEnd));
-    return {
-      lift: 1 - Math.pow(1 - u, upExp),
-      idle: 0,
-      whip: 0,
-      base: mid,
-      drift: zero,
-    };
+  if (t < w.tHoldStart) {
+    const dur = Math.max(1e-6, w.upDur);
+    const s = clamp01((t - w.tUpStart) / dur);
+    return { lift: travelEase(s, distRise, dur), idle: 0, base: mid, drift: zero };
   }
-  const s = clamp01((t - peakT) / Math.max(1e-6, tb - peakT));
-  return {
-    lift: 1 - Math.pow(s, dnExp),
-    idle: 0,
-    whip: Math.sin(Math.PI * s) * whipScale,
-    base: mid,
-    drift: zero,
-  };
+  if (t < w.tDown) {
+    return { lift: 1, idle: 0, base: mid, drift: zero };
+  }
+  const s = (t - w.tDown) / Math.max(1e-6, down2);
+  return { lift: 1 - easeInDown(s, tipDistContactToRaised(h, faceB, heightB) + (faceA === faceB ? 0 : dist * 0.15), down2), idle: 0, base: mid, drift: zero };
 }
 
-/** 滚奏接触姿势：棒尖精准落在同一落点（不随第二下往下滑偏），第二下仅手腕/手指轻压 5px。 */
+/** 滚奏接触姿势：基准在咚落点（鼓心V不交叉），第二下 press=1 时整手再往下补压一点（仍焊死、不穿鼓）。 */
+/** 滚奏接触姿势：保持咚的刚体棒长，把整组平移到 tipTarget（dd 鼓心 / kk 鼓边 / 刷的当前插值点）。 */
 function rollContactPose(hand, tipTarget, press) {
   const L = stickLen(hand);
   const base = singleContactPose(hand, "don");
   const src = tipTarget || base.tip;
   const shift = V.sub(src, base.tip);
   const p = press || 0;
-  const tip = { x: src.x, y: src.y };
-  const grip = { x: base.grip.x + shift.x, y: base.grip.y + shift.y + (CONFIG.ROLL_SECOND_PRESS_PX || 5) * p };
+  const tip = { x: src.x, y: src.y + 8 * p };
+  const grip = { x: base.grip.x + shift.x, y: base.grip.y + shift.y + CONFIG.ROLL_SECOND_PRESS_PX * p };
   return weldSnap(tip, grip, L);
 }
 
@@ -1434,64 +1327,72 @@ function rollIdleShift(hand, t) {
   return kaIdleShift ? kaIdleShift(hand, t) : 0;
 }
 
-/** 从倒 V 预备稳健抬到滚奏顶点再下砸（利落且有呼吸感）。 */
+/** 从倒 V 预备抬到滚奏顶点再下砸。抬手紧挨击打，总提前量夹在 EARLY 阈值内。 */
 function rollWindupPlan(hand, tHit, notBefore, target) {
-  const up = 0.105;
-  const down = 0.082;
+  const idlePh = { lift: 0, idle: 1, press: 0, grip: "roll", base: target, idleFace: "don" };
+  const peakPh = { lift: 1, idle: 0, press: 0, grip: "roll", base: target };
+  const hitPh = { lift: 0, idle: 0, press: 0, grip: "roll", base: target };
+  const distUp = rollPhaseDist(hand, idlePh, peakPh);
+  const distDown = rollPhaseDist(hand, peakPh, hitPh);
+  const up = travelDur(distUp, 0.10, CONFIG.WINDUP_UP_MIN || 0.08, 0.22);
+  const down = downTravelDur(distDown, 6 / 60, CONFIG.STRIKE_DOWN_MIN || 5 / 60, 0.12);
   const w = windupLeadClamp(tHit, down, 0, up, notBefore);
-  return { w, down };
+  return { w, down, distUp, distDown };
 }
 
 function rollApproachFromIdle(hand, t, tHit, notBefore, target, idleShift, idleFace) {
   const plan = rollWindupPlan(hand, tHit, notBefore, target);
-  const { w, down } = plan;
+  const { w, down, distUp, distDown } = plan;
   const face = idleFace || "don";
   const shift = idleShift || 0;
-  if (t >= tHit) return { lift: 0, idle: 0, press: 0, whip: 0, fulcrum: 0, grip: "roll", base: target, buzz: null, idleShift: 0, idleFace: face };
+  if (t >= tHit) return { lift: 0, idle: 0, press: 0, grip: "roll", base: target, buzz: null, idleShift: 0, idleFace: face };
   if (t >= w.tDown) {
-    const s = clamp01((t - w.tDown) / Math.max(1e-6, down));
-    return { lift: 1 - whipDownEase(s), idle: 0, press: 0, whip: Math.sin(Math.PI * s), fulcrum: 0, grip: "roll", base: target, buzz: null, idleShift: 0, idleFace: face };
+    const s = (t - w.tDown) / Math.max(1e-6, down);
+    return { lift: 1 - easeInDown(s, distDown, down), idle: 0, press: 0, grip: "roll", base: target, buzz: null, idleShift: 0, idleFace: face };
   }
+  if (t >= w.tHoldStart) return { lift: 1, idle: 0, press: 0, grip: "roll", base: target, buzz: null, idleShift: 0, idleFace: face };
   if (t >= w.tUpStart) {
-    const s = clamp01((t - w.tUpStart) / Math.max(1e-6, w.upDur));
-    const u = crispLiftEase(s);
-    return { lift: 1, idle: 1 - u, press: 0, whip: 0, fulcrum: 0, grip: "roll", base: target, buzz: null, idleShift: shift, idleFace: face };
+    const s = (t - w.tUpStart) / Math.max(1e-6, w.upDur);
+    const u = travelEase(s, distUp, w.upDur);
+    // lift 先到 1，再淡出 idle：姿势沿倒 V→顶点直线走，避免 lift 与 idle 对冲导致末端加速。
+    return { lift: 1, idle: 1 - u, press: 0, grip: "roll", base: target, buzz: null, idleShift: shift, idleFace: face };
   }
-  return { lift: 0, idle: 1, press: 0, whip: 0, fulcrum: 0, grip: "roll", base: target, buzz: null, idleShift: shift, idleFace: face };
+  return { lift: 0, idle: 1, press: 0, grip: "roll", base: target, buzz: null, idleShift: shift, idleFace: face };
 }
 
-function rollSettleToIdle(hand, t, a, idleShift, targetIdleFace) {
-  const idleFace = targetIdleFace || "don";
+function rollSettleToIdle(hand, t, a, idleShift) {
   const press0 = a.idxInStroke === 1 ? 1 : 0;
-  const reb = 0.24;
+  const startPh = { lift: 0, idle: 0, press: press0, grip: "roll", base: a.target };
+  const idlePh = { lift: 0, idle: 1, press: 0, grip: "roll", base: a.target, idleShift: idleShift || 0, idleFace: "don" };
+  const dist = rollPhaseDist(hand, startPh, idlePh);
+  const reb = travelDur(dist, 0.12, 0.08, 0.25);
   const s = clamp01((t - a.t) / Math.max(1e-6, reb));
-  const u = softSettleEase(s);
+  const u = travelEase(s, dist, reb);
   return {
-    lift: 0, idle: u, press: press0 * (1 - u), whip: 0, fulcrum: 0,
-    grip: "roll", base: a.target, buzz: null,
-    idleShift: idleShift || 0, idleFace, reb, dist: 0,
+    lift: 0, idle: u, press: press0 * (1 - u), grip: "roll", base: a.target, buzz: null,
+    idleShift: idleShift || 0, idleFace: "don", reb, dist,
   };
 }
 
 function pickDenseRollPeak(aT, bT, preferred) {
   const gap = Math.max(1e-6, bT - aT);
-  const minUp = Math.min(2 / 60, gap * 0.35), minDown = Math.min(2 / 60, gap * 0.35);
-  const downCap = gap > 0.22 ? 0.088 : (CONFIG.ROLL_DOWN_MAX || 0.072);
-  let peakT = bT - Math.min(downCap, gap * 0.45);
-  if (isFinite(preferred) && preferred > aT + minUp && preferred < bT - minDown) {
-    peakT = 0.65 * preferred + 0.35 * peakT;
-  }
+  const minUp = 3 / 60, minDown = 3 / 60;
+  let peakT = bT - Math.min(CONFIG.ROLL_DOWN_MAX || 0.075, Math.max(5 / 60, gap * 0.45));
   peakT = Math.min(bT - minDown, Math.max(aT + minUp, peakT));
+  if (isFinite(preferred) && preferred > aT + minUp && preferred < bT - minDown) {
+    const hPref = rollLiftBudget(preferred - aT, bT - preferred);
+    const hDef = rollLiftBudget(peakT - aT, bT - peakT);
+    if (hPref >= hDef * 0.82) peakT = preferred;
+  }
   const rise = Math.max(1e-6, peakT - aT);
   const down = Math.max(1e-6, bT - peakT);
-  // 滚奏压低手位后不再被 22px 限速压平：随间隔自然呼吸高度（极密微收、正常滚奏满 1.0）
-  const scale = clamp01(0.55 + 0.45 * clamp01((gap - 0.04) / 0.09));
-  const height = CONFIG.ROLL_LIFT_PX * scale;
-  return { peakT, peakLift: scale, rise, down, height };
+  const height = rollLiftBudget(rise, down);
+  return { peakT, peakLift: height / Math.max(1e-6, CONFIG.ROLL_LIFT_PX), rise, down, height };
 }
 
 
-/** 滚奏相位：压低手位，一对内部靠捏点支点自然回弹再扣压，两对之间弹性小幅翘翘板交替。 */
+/** 滚奏相位：一对内部「下→小弹→再下(补压)」，两对之间「大抬回→最高点→加速往下砸」。
+ *  长间隔先回倒 V 停稳，抬手紧挨下一击（不提前半秒慢抬）；短间隔按路程限速，禁止相邻帧瞬移。 */
 function rollPhase(hand, track, a, b, t) {
   const idleShift = rollIdleShift(hand, t);
 
@@ -1504,26 +1405,40 @@ function rollPhase(hand, track, a, b, t) {
   }
 
   if (a.stroke === b.stroke && isRollContact(a) && isRollContact(b)) {
-    // 成对内部 (RR)/(LL)：触鼓(a) → 捏点支点立刻弹性小弹 → 顺势压下第二下(b)。手腕稳在低位。
+    // 成对内部 (RR)/(LL)：下(a) → 立刻小弹 → 加速再下(b, 补压)。弹起高度按帧预算封顶。
     const pairDt = Math.max(1e-6, b.t - a.t);
     const u = clamp01((t - a.t) / pairDt);
     const uPeak = CONFIG.ROLL_BOUNCE_PEAK_U;
-    const bounceLift = CONFIG.ROLL_BOUNCE_RATIO;
-    const base = V.lerp(a.target, b.target, smooth(u));
-    const fulcrum = Math.sin(Math.PI * u);
-    let lift, press, whip;
+    const upDur = Math.max(1e-6, pairDt * uPeak);
+    const downDur = Math.max(1e-6, pairDt * (1 - uPeak));
+    const bouncePx = Math.min(
+      CONFIG.ROLL_BOUNCE_RATIO * CONFIG.ROLL_LIFT_PX,
+      upDur * 60 * 18,
+      downDur * 60 * 28
+    );
+    const bounceLift = bouncePx / Math.max(1e-6, CONFIG.ROLL_LIFT_PX);
+    const landDist = V.len(V.sub(a.target, b.target));
+    const frames = Math.max(1, pairDt * 60);
+    // 最后约 1 帧是第二下击中（JUMP 豁免），把落点剩余路程留到那一帧，避免中间帧 don↔ka 一次甩出 50px+
+    const moveFrames = Math.max(1, frames - 0.85);
+    const maxLand = Math.min(landDist, 22 * moveFrames);
+    const landScale = landDist < 1e-6 ? 1 : Math.min(1, maxLand / landDist);
+    const snapAt = Math.max(0.15, 1 - 0.85 / frames);
+    let landU;
+    if (u < snapAt) landU = landScale * flattenMid(u / Math.max(1e-6, snapAt), 0.7);
+    else landU = landScale + (1 - landScale) * clamp01((u - snapAt) / Math.max(1e-6, 1 - snapAt));
+    const base = V.lerp(a.target, b.target, landU);
+    let lift, press;
     if (u <= uPeak) {
       const s = clamp01(u / uPeak);
-      lift = bounceLift * elasticReboundEase(s);
+      lift = bounceLift * travelEase(s, bouncePx, upDur);
       press = 0;
-      whip = -0.7 * Math.sin(Math.PI * s);
     } else {
-      const s = clamp01((u - uPeak) / (1 - uPeak));
-      lift = bounceLift * (1 - whipDownEase(s));
-      press = whipDownEase(s);
-      whip = 0.65 * Math.sin(Math.PI * s);
+      const s = (u - uPeak) / (1 - uPeak);
+      lift = bounceLift * (1 - easeInDown(s, bouncePx, downDur));
+      press = easeInDown(s, bouncePx, downDur);
     }
-    return { lift, idle: 0, press, whip, fulcrum, grip: "roll", base, buzz: a };
+    return { lift, idle: 0, press, grip: "roll", base, buzz: a };
   }
 
   if (isRollContact(a) && isRollContact(b)) {
@@ -1531,46 +1446,57 @@ function rollPhase(hand, track, a, b, t) {
     const gap = b.t - a.t;
     const faceB = b.face === "ka" ? "ka" : "don";
     const press0 = a.idxInStroke === 1 ? 1 : 0;
-    const plan = restParkPlan(hand, a.t, b.t, faceB);
-    const settleFace = plan.park ? "don" : faceB;
+    const parkPlan = restParkPlan(hand, a.t, b.t, faceB);
+    const settleFace = parkPlan.park ? "don" : faceB;
     const startPh = { lift: 0, idle: 0, press: press0, grip: "roll", base: a.target };
     const idlePh = { lift: 0, idle: 1, press: 0, grip: "roll", base: a.target, idleShift, idleFace: settleFace };
     const rebDist = rollPhaseDist(hand, startPh, idlePh);
-    const reb = Math.min(0.24, Math.max(0.12, travelDur(rebDist, 0.16, 0.12, 0.24)));
-    const notBefore = plan.park ? Math.max(a.t + reb, plan.tReady) : (a.t + reb);
-    const wPlan = rollWindupPlan(hand, b.t, notBefore, b.target);
-    const tUp = wPlan.w.tUpStart;
-    if (gap > (CONFIG.SEESAW_MAX_GAP || 0.54) && gap >= reb + (b.t - tUp) + 1e-4) {
+    const reb = travelDur(rebDist, 0.12, 0.08, 0.25);
+    const notBefore = parkPlan.park ? Math.max(a.t + reb, parkPlan.tReady) : (a.t + reb);
+    const plan = rollWindupPlan(hand, b.t, notBefore, b.target);
+    const tUp = plan.w.tUpStart;
+    if (gap >= reb + (b.t - tUp) + 1e-4) {
+      // 够宽：按 restParkPlan 决定停在咔预备还是长休止回鼓心倒 V（修咔→咔短空档往中间拉）
       if (t < a.t + reb) {
         const s = clamp01((t - a.t) / Math.max(1e-6, reb));
-        const u = softSettleEase(s);
-        return { lift: 0, idle: u, press: press0 * (1 - u), whip: 0, fulcrum: 0, grip: "roll", base: a.target, buzz: null, idleShift, idleFace: settleFace };
+        const u = travelEase(s, rebDist, reb);
+        return { lift: 0, idle: u, press: press0 * (1 - u), grip: "roll", base: a.target, buzz: null, idleShift, idleFace: settleFace };
       }
-      const st = parkIdleState(plan, t);
+      const st = parkIdleState(parkPlan, t);
       const ph = rollApproachFromIdle(hand, t, b.t, notBefore, b.target, idleShift, st.idleFace);
       ph.idleFaceFrom = st.idleFaceFrom;
       ph.idleBlend = st.idleBlend;
       return ph;
     }
-    // 密段：连续弹性翘翘板，对齐对侧手触鼓时刻；极高速（BPM280+）平滑到谐波曲线消除高点停顿与末帧瞬移
-    const fastRoll = clamp01((0.18 - gap) / (0.18 - 0.09));
-    const preferred = otherHandRollPeak(hand, a.t, b.t, Math.min(CONFIG.ROLL_DOWN_MAX, gap * (0.45 + 0.05 * fastRoll)));
+    // 密段：连续大抬回，高度按路程预算；用 travelEase / easeInDown，不用会冲出去的 easeOutQuad
+    const preferred = otherHandRollPeak(hand, a.t, b.t, Math.min(CONFIG.ROLL_DOWN_MAX, gap / 3));
     const pk = pickDenseRollPeak(a.t, b.t, preferred);
+    const landDist2 = V.len(V.sub(a.target, b.target));
+    const gapFrames = Math.max(1, gap * 60);
+    const landScale2 = landDist2 < 1e-6 ? 1 : Math.min(1, (22 * Math.max(1, gapFrames - 0.85)) / landDist2);
+    const snapAt2 = Math.max(0.15, 1 - 0.85 / gapFrames);
     const ug = clamp01((t - a.t) / Math.max(1e-6, gap));
-    const base = V.lerp(a.target, b.target, smooth(ug) * (1 - fastRoll) + ug * fastRoll);
-    const pressDur = Math.min(2.5 / 60, pk.rise * 0.4);
+    const landU2 = ug < snapAt2
+      ? landScale2 * flattenMid(ug / Math.max(1e-6, snapAt2), 0.7)
+      : landScale2 + (1 - landScale2) * clamp01((ug - snapAt2) / Math.max(1e-6, 1 - snapAt2));
+    const base = V.lerp(a.target, b.target, landU2);
+    const pressDur = Math.min(2 / 60, pk.rise * 0.35);
     const press = press0 * (1 - clamp01((t - a.t) / Math.max(1e-6, pressDur)));
-    const upExp = 2.15 - 0.75 * fastRoll;
-    const dnExp = 2.55 - 1.15 * fastRoll;
+    const peakPh = { lift: pk.peakLift, idle: 0, press: 0, grip: "roll", base: b.target };
+    const hitA = { lift: 0, idle: 0, press: press0, grip: "roll", base: a.target };
+    const hitB = { lift: 0, idle: 0, press: 0, grip: "roll", base: b.target };
     if (t <= pk.peakT) {
+      const dist = Math.max(pk.height, rollPhaseDist(hand, hitA, peakPh));
       const s = clamp01((t - a.t) / pk.rise);
-      return { lift: pk.peakLift * (1 - Math.pow(1 - s, upExp)), idle: 0, press, whip: 0, fulcrum: 0, grip: "roll", base, buzz: null };
+      const u = travelEase(s, dist, pk.rise);
+      return { lift: pk.peakLift * u, idle: 0, press, grip: "roll", base, buzz: null };
     }
+    const distDown = Math.max(pk.height, rollPhaseDist(hand, peakPh, hitB));
     const s = clamp01((t - pk.peakT) / pk.down);
-    return { lift: pk.peakLift * (1 - Math.pow(s, dnExp)), idle: 0, press: 0, whip: 0, fulcrum: 0, grip: "roll", base, buzz: null };
+    return { lift: pk.peakLift * (1 - easeInDown(s, distDown, pk.down)), idle: 0, press: 0, grip: "roll", base, buzz: null };
   }
 
-  // 滚奏 ↔ 单击交接：高度连续、弹性过渡，长间隔停稳再一条弧线抬起。
+  // 滚奏 ↔ 单击交接：必须从上一击的接触姿势出发（不能一帧跳到 lift=1），高度连续，长间隔停稳再抬。
   const gap = b.t - a.t;
 
   if (isRollContact(b) && !isRollContact(a)) {
@@ -1581,44 +1507,48 @@ function rollPhase(hand, track, a, b, t) {
     const parkPlan = restParkPlan(hand, a.t, b.t, faceB);
     const settleFace = parkPlan.park ? "don" : faceB;
     const rebDist = tipDistContactToIdle(hand, faceA, settleFace);
-    const reb = Math.min(0.24, Math.max(0.12, travelDur(rebDist, Math.max(tm.rebound, reboundMinDur(hand, faceA, settleFace)), 0.12, 0.24)));
+    const reb = Math.max(travelDur(rebDist, Math.max(tm.rebound, reboundMinDur(hand, faceA, settleFace)), 0.08, 0.25), 1e-6);
     const tIdle = tHitEnd + reb;
     const notBefore = parkPlan.park ? Math.max(tIdle, parkPlan.tReady) : tIdle;
     const plan = rollWindupPlan(hand, b.t, notBefore, b.target);
     const startSingle = { lift: 0, idle: 0, press: 0, grip: "single", base: a.target, face: faceA, scale: 1, idleShift, idleFace: settleFace };
     if (t < tHitEnd) {
-      return { lift: 0, idle: 0, press: 0, whip: 0, grip: "single", base: a.target, face: faceA, scale: 1, buzz: null, idleShift, idleFace: settleFace };
+      return { lift: 0, idle: 0, press: 0, grip: "single", base: a.target, face: faceA, scale: 1, buzz: null, idleShift, idleFace: settleFace };
     }
-    if (gap > (CONFIG.SEESAW_MAX_GAP || 0.54) && gap >= (tIdle - a.t) + (b.t - plan.w.tUpStart) + 1e-4) {
+    if (gap >= (tIdle - a.t) + (b.t - plan.w.tUpStart) + 1e-4) {
       if (t < tIdle) {
         const s = clamp01((t - tHitEnd) / reb);
-        return { lift: 0, idle: softSettleEase(s), press: 0, whip: 0, grip: "single", base: a.target, face: faceA, scale: 1, idleFace: settleFace, idleShift, buzz: null };
+        return { lift: 0, idle: travelEase(s, rebDist, reb), press: 0, grip: "single", base: a.target, face: faceA, scale: 1, idleFace: settleFace, idleShift, buzz: null };
       }
       const st = parkIdleState(parkPlan, t);
       const ph = rollApproachFromIdle(hand, t, b.t, notBefore, b.target, idleShift, st.idleFace);
       ph.idleFaceFrom = st.idleFaceFrom;
       ph.idleBlend = st.idleBlend;
       if (ph.idle >= 1 - 1e-6) {
+        // 倒 V 上换握：single idle 与 roll idle 同姿势，不瞬切
         return {
-          lift: 0, idle: 1, press: 0, whip: 0, grip: "single", base: a.target, face: faceA, scale: 1,
+          lift: 0, idle: 1, press: 0, grip: "single", base: a.target, face: faceA, scale: 1,
           idleFace: st.idleFace, idleFaceFrom: st.idleFaceFrom, idleBlend: st.idleBlend, idleShift, buzz: null,
         };
       }
       return ph;
     }
-    // 短间隔：从单击接触弹性弹起到滚奏顶点，再鞭打砸向滚奏落点
-    const pref = otherHandStrokePeak(hand, tHitEnd, b.t);
-    const pk = pickDenseRollPeak(tHitEnd, b.t, pref);
+    // 短间隔：从单击接触 morph 到滚奏顶点，再砸向滚奏落点
+    const pk = pickDenseRollPeak(tHitEnd, b.t, b.t - Math.min(CONFIG.ROLL_DOWN_MAX, gap * 0.45));
+    const peakPh = { lift: pk.peakLift, idle: 0, press: 0, grip: "roll", base: b.target };
+    const hitPh = { lift: 0, idle: 0, press: 0, grip: "roll", base: b.target };
+    const distUp = Math.max(pk.height, rollPhaseDist(hand, startSingle, peakPh));
     if (t <= pk.peakT) {
       const s = clamp01((t - tHitEnd) / pk.rise);
+      const u = travelEase(s, distUp, pk.rise);
       return {
-        lift: pk.peakLift, idle: 0, press: 0, whip: -0.6 * Math.sin(Math.PI * s) * (1 - s), fulcrum: 0,
-        grip: "roll", base: b.target, buzz: null,
-        morphFrom: startSingle, morphU: elasticReboundEase(s),
+        lift: pk.peakLift, idle: 0, press: 0, grip: "roll", base: b.target, buzz: null,
+        morphFrom: startSingle, morphU: u,
       };
     }
+    const distDown = Math.max(pk.height, rollPhaseDist(hand, peakPh, hitPh));
     const s = clamp01((t - pk.peakT) / pk.down);
-    return { lift: pk.peakLift * (1 - whipDownEase(s)), idle: 0, press: 0, whip: 0.85 * Math.sin(Math.PI * s), fulcrum: 0, grip: "roll", base: b.target, buzz: null };
+    return { lift: pk.peakLift * (1 - easeInDown(s, distDown, pk.down)), idle: 0, press: 0, grip: "roll", base: b.target, buzz: null };
   }
 
   if (isRollContact(a) && !isRollContact(b)) {
@@ -1626,78 +1556,74 @@ function rollPhase(hand, track, a, b, t) {
     const height = liftHeightPx(b);
     const press0 = a.idxInStroke === 1 ? 1 : 0;
     const startRoll = { lift: 0, idle: 0, press: press0, grip: "roll", base: a.target };
-    const plan = restParkPlan(hand, a.t, b.t, faceB);
-    const settleFace = plan.park ? "don" : faceB;
-    const settle = rollSettleToIdle(hand, t, a, idleShift, settleFace);
+    const settle = rollSettleToIdle(hand, t, a, idleShift);
     const tIdle = a.t + settle.reb;
+    // 长休止先停鼓心倒V；下一击是咔时，休息窗结束后再横移到咔预备，不把换面提前到空档中间。
+    const plan = restParkPlan(hand, a.t, b.t, faceB);
+    const distUp = tipDistIdleToRaised(hand, faceB, height);
+    const distDown = tipDistContactToRaised(hand, faceB, height);
     const tm = strikeTimes(prevGapOf(b));
-    const up = Math.max(CONFIG.WINDUP_UP_MIN || 0.10, Math.min(0.16, tm.upflick * 1.15));
-    const down = Math.max(CONFIG.STRIKE_DOWN_MIN || 5 / 60, Math.min(0.115, tm.down * 1.05));
+    const up = travelDur(distUp, tm.upflick, CONFIG.WINDUP_UP_MIN || 0.08, 0.22);
+    const down = downTravelDur(distDown, tm.down, CONFIG.STRIKE_DOWN_MIN || 5 / 60, 0.14);
     const notBefore = plan.park ? Math.max(tIdle, plan.tReady) : tIdle;
-    const w = windupLeadClamp(b.t, down, 0, up, notBefore);
-    if (gap > (CONFIG.SEESAW_MAX_GAP || 0.54) && gap >= (tIdle - a.t) + (b.t - w.tUpStart) + 1e-4) {
+    const w = windupLeadClamp(b.t, down, tm.hold || 0, up, notBefore);
+    if (gap >= (tIdle - a.t) + (b.t - w.tUpStart) + 1e-4) {
       if (t < tIdle) return settle;
       if (t < w.tUpStart) {
         if (plan.park) {
           const st = parkIdleState(plan, t);
           return {
-            lift: 0, idle: 1, press: 0, whip: 0, grip: "single", base: b.target, face: st.idleFace,
+            lift: 0, idle: 1, press: 0, grip: "single", base: b.target, face: st.idleFace,
             scale: height, idleFace: st.idleFace, idleFaceFrom: st.idleFaceFrom, idleBlend: st.idleBlend,
             idleShift, buzz: null,
           };
         }
-        return { lift: 0, idle: 1, press: 0, whip: 0, grip: "single", base: b.target, face: faceB, scale: height, idleFace: faceB, idleShift, buzz: null };
+        return { lift: 0, idle: 1, press: 0, grip: "single", base: b.target, face: faceB, scale: height, idleFace: faceB, idleShift, buzz: null };
+      }
+      if (t < w.tHoldStart) {
+        const s = (t - w.tUpStart) / Math.max(1e-6, w.upDur);
+        return { lift: travelEase(s, distUp, w.upDur), idle: 1 - travelEase(s, distUp, w.upDur), press: 0, grip: "single", base: b.target, face: faceB, scale: height, idleFace: faceB, idleShift, buzz: null };
       }
       if (t < w.tDown) {
-        const s = clamp01((t - w.tUpStart) / Math.max(1e-6, w.upDur));
-        const st = parkIdleState(plan, t);
-        return {
-          lift: 1, idle: 1 - smooth(s), press: 0, whip: -0.25 * Math.sin(Math.PI * s),
-          grip: "single", base: b.target, face: faceB, scale: height,
-          idleFace: st.idleFace, idleFaceFrom: st.idleFaceFrom, idleBlend: st.idleBlend, idleShift, buzz: null,
-        };
+        return { lift: 1, idle: 0, press: 0, grip: "single", base: b.target, face: faceB, scale: height, idleFace: faceB, buzz: null };
       }
-      const s = clamp01((t - w.tDown) / Math.max(1e-6, down));
-      return { lift: 1 - whipDownEase(s), idle: 0, press: 0, whip: Math.sin(Math.PI * s), grip: "single", base: b.target, face: faceB, scale: height, buzz: null };
+      const s = (t - w.tDown) / Math.max(1e-6, down);
+      return { lift: 1 - easeInDown(s, distDown, down), idle: 0, press: 0, grip: "single", base: b.target, face: faceB, scale: height, buzz: null };
     }
-    // 短间隔：从滚奏接触弹性过渡到单击顶点，再鞭打砸向单击落点（跨面极短间隔顺势收低抬幅，避免 100ms 内猛甩 170px）
+    // 短间隔：从滚奏接触 morph 到单击顶点，再砸向单击落点
     const tHitEnd = a.t;
-    let shortHeight = Math.min(height, liftHeightFromGap(gap * 0.55));
-    if (faceB !== a.face && gap < 0.18) {
-      shortHeight = Math.min(shortHeight, Math.max(10, (gap - 0.07) * 220));
-    }
-    const pk = pickDenseRollPeak(tHitEnd, b.t, otherHandStrokePeak(hand, tHitEnd, b.t));
-    const rise = Math.max(1e-6, faceB !== a.face ? Math.max(pk.rise, gap * 0.52) : pk.rise);
-    const down2 = Math.max(1e-6, gap - rise);
+    const pk = pickDenseRollPeak(tHitEnd, b.t, b.t - Math.min(CONFIG.STRIKE_DOWN_MAX || 0.10, gap * 0.45));
+    const peakSingle = { lift: 1, idle: 0, press: 0, grip: "single", base: b.target, face: faceB, scale: height };
+    const distRise = Math.max(height, rollPhaseDist(hand, startRoll, peakSingle));
+    const rise = Math.max(1e-6, pk.rise);
+    const down2 = Math.max(1e-6, pk.down);
     const peakT = b.t - down2;
     if (t <= peakT) {
       const s = clamp01((t - tHitEnd) / rise);
-      const morphEase = faceB !== a.face ? smooth(s) : elasticReboundEase(s);
+      const u = travelEase(s, distRise, rise);
       return {
-        lift: 1, idle: 0, press: 0, whip: -0.6 * Math.sin(Math.PI * s) * (1 - s),
-        grip: "single", base: b.target, face: faceB, scale: shortHeight, buzz: null,
-        morphFrom: startRoll, morphU: morphEase,
+        lift: 1, idle: 0, press: 0, grip: "single", base: b.target, face: faceB, scale: height, buzz: null,
+        morphFrom: startRoll, morphU: u,
       };
     }
     const s = clamp01((t - peakT) / down2);
-    return { lift: 1 - whipDownEase(s), idle: 0, press: 0, whip: Math.sin(Math.PI * s), grip: "single", base: b.target, face: faceB, scale: shortHeight, buzz: null };
+    return { lift: 1 - easeInDown(s, distRise, down2), idle: 0, press: 0, grip: "single", base: b.target, face: faceB, scale: height, buzz: null };
   }
 
   const down = Math.min(CONFIG.STRIKE_DOWN_MAX, gap * 0.45);
   const peakT = b.t - down;
-  const base = V.lerp(a.target, b.target, smooth(clamp01((t - a.t) / Math.max(1e-6, gap))));
+  const base = V.lerp(a.target, b.target, flattenMid(clamp01((t - a.t) / Math.max(1e-6, gap)), 0.85));
   const height = densityScale(gap);
   const lift = t <= peakT
-    ? elasticReboundEase(clamp01((t - a.t) / Math.max(1e-6, peakT - a.t)))
-    : 1 - whipDownEase(clamp01((t - peakT) / Math.max(1e-6, down)));
+    ? travelEase(clamp01((t - a.t) / Math.max(1e-6, peakT - a.t)), CONFIG.ROLL_LIFT_PX, Math.max(1e-6, peakT - a.t))
+    : 1 - easeInDown(clamp01((t - peakT) / Math.max(1e-6, down)), CONFIG.ROLL_LIFT_PX, down);
   const press = (isRollContact(a) && a.idxInStroke === 1) ? (1 - clamp01((t - a.t) / Math.max(1e-6, 2 / 60))) : 0;
-  return { lift, idle: 0, press, whip: 0, fulcrum: 0, grip: isRollContact(a) || isRollContact(b) ? "roll" : "single", base, scale: height, buzz: null };
+  return { lift, idle: 0, press, grip: isRollContact(a) || isRollContact(b) ? "roll" : "single", base, scale: height, buzz: null };
 }
 
 /** 击中瞬间后的刚性反冲：力道从鼓面传回，手带着棒整体往回顿一下（t>hitTime，保证接触帧零缝隙且保持焊死）。 */
 function applyHitKickback(pose, hand, track, t) {
-  let last = null, next = null;
-  for (const c of track) { if (c.t <= t) last = c; else { next = c; break; } }
+  const { a: last, b: next } = findSegment(track, t);
   if (!last) return pose;
   const age = t - last.t;
   const nextGap = next ? (next.t - last.t) : Infinity;
@@ -1719,12 +1645,7 @@ function applyHitKickback(pose, hand, track, t) {
   const slen = V.len(shift0);
   const shift = slen > cap ? V.mul(shift0, cap / slen) : shift0;
   const snapped = weldSnap(V.add(pose.tip, shift), V.add(pose.grip, shift), L);
-  const handOff = (isFinite(+pose.handDeg) && isFinite(+pose.stickDeg)) ? (pose.handDeg - pose.stickDeg) : 0;
-  return {
-    tip: snapped.tip, grip: snapped.grip, gripType: pose.gripType,
-    handDeg: snapped.deg + handOff, stickDeg: snapped.deg,
-    lift: pose.lift, pitch: pose.pitch || 0,
-  };
+  return { tip: snapped.tip, grip: snapped.grip, gripType: pose.gripType, handDeg: snapped.deg, stickDeg: snapped.deg, lift: pose.lift };
 }
 
 function tmIdleFace(a, b, height, hand) {
@@ -1799,25 +1720,24 @@ function poseAt(hand, track, t, opts = {}) {
   let phMorph = null;
   if (!a && !b) {
     lift = 0; base = H.don; grip = "single";
-    singleState = { idle: 1, face: "don", idleFace: "don", idleShift: kaIdleShift(hand, t), whip: 0 };
+    singleState = { idle: 1, face: "don", idleFace: "don", idleShift: kaIdleShift(hand, t) };
   } else if (isRollContact(a) || isRollContact(b)) {
     const ph = rollPhase(hand, track, a, b, t);
     lift = ph.lift; base = ph.base; grip = ph.grip; buzz = ph.buzz;
     phMorph = ph;
     if (grip === "roll") {
       rollState = {
-        lift: ph.lift, idle: ph.idle, press: ph.press,
-        whip: ph.whip || 0, fulcrum: ph.fulcrum || 0,
-        idleShift: ph.idleShift, idleFace: ph.idleFace || "don",
-        idleFaceFrom: ph.idleFaceFrom, idleBlend: ph.idleBlend,
+        lift: ph.lift, idle: ph.idle, press: ph.press, idleShift: ph.idleShift,
+        idleFace: ph.idleFace || "don", idleFaceFrom: ph.idleFaceFrom, idleBlend: ph.idleBlend,
       };
-      // 一对内部：kd 内收 / dk 外甩走流畅椭圆形手腕弧线（内刷时棒尖不越过己侧咚位往鼓心挤）
+      // 一对内部：kd 内收 / dk 外甩走 routeBend；dd/kk 为 straight。内刷不越过己侧咚位往鼓心挤。
       if (a && b && a.stroke === b.stroke && isRollContact(a) && isRollContact(b)) {
         const pairDt = Math.max(1e-6, b.t - a.t);
         const u = clamp01((t - a.t) / pairDt);
         const route = a.route || rollTypeRoute(a.rollType);
-        const durScale = Math.min(0.85, Math.max(0.32, (pairDt / 0.09) * 0.75));
-        const k = Math.sin(Math.PI * u) * durScale;
+        const frames = Math.max(1, pairDt * 60);
+        const maxBend = Math.min(CONFIG.BEND_PX, 18 * frames / Math.PI);
+        const k = Math.sin(Math.PI * u) * (maxBend / Math.max(1e-6, CONFIG.BEND_PX));
         bend = routeBend(a.target, b.target, route, k);
         if (route === "inner") {
           const curX = ph.base.x + bend.x;
@@ -1829,7 +1749,7 @@ function poseAt(hand, track, t, opts = {}) {
       const face = ph.face || (b ? targetFace(hand, ph.base) : "don");
       singleState = {
         idle: ph.idle, face, faceFrom: ph.faceFrom, faceTo: ph.faceTo || face,
-        faceU: ph.faceU, scale: ph.scale || 1, whip: ph.whip || 0,
+        faceU: ph.faceU, scale: ph.scale || 1,
         idleShift: isFinite(+ph.idleShift) ? +ph.idleShift : kaIdleShift(hand, t),
         idleFace: ph.idleFace || "don",
         idleFaceFrom: ph.idleFaceFrom,
@@ -1840,19 +1760,12 @@ function poseAt(hand, track, t, opts = {}) {
     const phase = singleApproach(t, b, hand);
     const height = liftHeightPx(b);
     lift = phase.lift; base = b.target; grip = "single"; follow = 1;
-    singleState = {
-      idle: phase.idle, face: targetFace(hand, b.target), whip: phase.whip || 0,
-      idleFace: phase.idleFace || "don", idleFaceFrom: phase.idleFaceFrom, idleBlend: phase.idleBlend,
-      scale: height, idleShift: kaIdleShift(hand, t),
-    };
+    singleState = { idle: phase.idle, face: targetFace(hand, b.target), idleFace: phase.idleFace || "don", idleFaceFrom: phase.idleFaceFrom, idleBlend: phase.idleBlend, scale: height, idleShift: kaIdleShift(hand, t) };
   } else if (!b) {
     const phase = singleDepart(t, a, hand);
     const height = liftHeightPx(a);
     lift = phase.lift; base = a.target; grip = "single"; follow = 1;
-    singleState = {
-      idle: phase.idle, face: targetFace(hand, a.target), whip: phase.whip || 0,
-      idleFace: "don", scale: height, idleShift: kaIdleShift(hand, t), drift: phase.drift,
-    };
+    singleState = { idle: phase.idle, face: targetFace(hand, a.target), idleFace: "don", scale: height, idleShift: kaIdleShift(hand, t) };
   } else {
     const u = clamp01((t - a.t) / (b.t - a.t));
     const height = liftHeightPx(b);
@@ -1861,126 +1774,100 @@ function poseAt(hand, track, t, opts = {}) {
     const faceA = a.face || targetFace(hand, a.target);
     const faceB = b.face || targetFace(hand, b.target);
     let faceU = 1;
-    let isIdleMid = false;
-    // 咚↔咔：连续演奏时与弹性弧线同步平滑换面（单条弯曲弧线，无折角）
+    // 咚↔咔：回弹段把上一击接触姿势平滑过渡到下一击预备姿势，禁止在某一帧整目标换掉。
     if (faceA !== faceB) {
       const tm = strikeFit(b.t - a.t, { fromFace: faceA, toFace: faceB, hand, height, prevGap: prevGapOf(b) });
-      isIdleMid = !!tm.idleMid;
       if (!tm.idleMid) {
+        // 密段咚↔咔换脸摊到整段间隔（含下砸）：短间隔里 120px+ 挤在抬手窗会 JUMP。
+        // 够宽走 idleMid 时从倒 V 起抬，咔仍用同一张查表高度。
         const dur = Math.max(1e-6, b.t - a.t - tm.hit);
-        const lin = t <= a.t + tm.hit ? 0 : clamp01((t - (a.t + tm.hit)) / dur);
-        const fastFace = clamp01((0.20 - (b.t - a.t)) / (0.20 - 0.11));
-        faceU = smooth(lin) * (1 - fastFace) + lin * fastFace;
+        if (t <= a.t + tm.hit) faceU = 0;
+        else {
+          const su = travelEase(clamp01((t - (a.t + tm.hit)) / dur), tipDistContacts(hand, faceA, faceB), dur);
+          faceU = dur <= 0.16 ? flattenMid(su, 0.85) : su;
+        }
       } else {
+        // 间隔 ≥ 8 分走 idleMid：回弹阶段在待机高度横移到下一击的预备位，再按表抬，不把换面挤进抬手窗。
         const tRebEnd = a.t + tm.hit + tm.rebound;
         faceU = t < tRebEnd ? 0 : 1;
       }
     }
     const idleFace = phase.idleFace || tmIdleFace(a, b, height, hand);
-    singleState = {
-      idle: phase.idle, face: faceB, faceFrom: faceA, faceTo: faceB, faceU,
-      idleFace, idleFaceFrom: phase.idleFaceFrom, idleBlend: phase.idleBlend,
-      scale: height, whip: phase.whip || 0, idleShift: kaIdleShift(hand, t), drift: phase.drift,
-    };
-    // 仅在连续无待机段才叠弧线偏移，并乘以 (1 - idle) 保持连续，杜绝顶点 5.7px 横跳；
-    // 单击 ka→don 默认直落，不再借 inner 把棒尖往鼓心拉扯。
-    if (!isIdleMid) {
-      const activeK = 1 - clamp01(phase.idle || 0);
-      if (activeK > 1e-4) {
-        const route = b.route !== "straight" ? b.route : (faceA === "don" && faceB === "ka" ? "outer" : "straight");
-        const arcAmt = (b.route !== "straight" ? Math.sin(Math.PI * u) * lift : Math.sin(Math.PI * u) * 0.25) * activeK;
-        bend = routeBend(a.target, b.target, route, arcAmt);
-      }
-    }
+    singleState = { idle: phase.idle, face: faceB, faceFrom: faceA, faceTo: faceB, faceU, idleFace, idleFaceFrom: phase.idleFaceFrom, idleBlend: phase.idleBlend, scale: height, idleShift: kaIdleShift(hand, t), drift: phase.drift };
+    if (!phase.idle) bend = routeBend(a.target, b.target, b.route, Math.sin(Math.PI * u) * lift);
   }
   let p = composePose(hand, base, lift, bend, opts.noWobble ? 0 : wobble, grip, follow, rollState, singleState);
   const drift = singleState && singleState.drift;
   if (drift && (Math.abs(drift.x) > 1e-6 || Math.abs(drift.y) > 1e-6)) {
     const L = V.len(V.sub(p.tip, p.grip));
     const snapped = weldSnap(V.add(p.tip, drift), V.add(p.grip, drift), L);
-    const handOff = p.handDeg - p.stickDeg;
-    p = Object.assign({}, p, { tip: snapped.tip, grip: snapped.grip, handDeg: snapped.deg + handOff, stickDeg: snapped.deg });
+    p = Object.assign({}, p, { tip: snapped.tip, grip: snapped.grip, handDeg: snapped.deg, stickDeg: snapped.deg });
   }
   if (phMorph && phMorph.morphFrom && isFinite(+phMorph.morphU)) {
     const mu = clamp01(+phMorph.morphU);
     const mf = phMorph.morphFrom;
     const fromGrip = mf.grip || "single";
     const fromRoll = fromGrip === "roll"
-      ? { lift: mf.lift || 0, idle: mf.idle || 0, press: mf.press || 0, whip: 0, fulcrum: 0, idleShift: mf.idleShift || 0, idleFace: mf.idleFace || "don" }
+      ? { lift: mf.lift || 0, idle: mf.idle || 0, press: mf.press || 0, idleShift: mf.idleShift || 0, idleFace: mf.idleFace || "don" }
       : null;
     const fromFace = mf.face || (mf.base ? targetFace(hand, mf.base) : "don");
     const fromSingle = fromGrip === "single"
-      ? { idle: mf.idle || 0, face: fromFace, scale: isFinite(+mf.scale) ? +mf.scale : 1, whip: 0, idleShift: mf.idleShift || 0, idleFace: mf.idleFace || "don" }
+      ? { idle: mf.idle || 0, face: fromFace, scale: isFinite(+mf.scale) ? +mf.scale : 1, idleShift: mf.idleShift || 0, idleFace: mf.idleFace || "don" }
       : null;
     const fromP = composePose(hand, mf.base, mf.lift || 0, { x: 0, y: 0 }, 0, fromGrip, 1, fromRoll, fromSingle);
     const mixed = lerpPose(fromP, p, mu);
-    p = Object.assign({}, p, { tip: mixed.tip, grip: mixed.grip, handDeg: mixed.handDeg, stickDeg: mixed.stickDeg, pitch: mixed.pitch });
+    p = Object.assign({}, p, { tip: mixed.tip, grip: mixed.grip, handDeg: mixed.deg, stickDeg: mixed.deg });
   }
   if (!opts.noKick) p = applyHitKickback(p, hand, track, t);
+  if (!opts.noLimit) {
+    p = limitRollTipStep(hand, track, t, p, a, b);
+  }
   p.buzz = buzz; p.wobble = opts.noWobble ? 0 : wobble;
+  if (!opts.noLimit) poseStepCache.set(poseStepKey(hand, t), p);
   return p;
 }
 
-/**
- * 伪 3D 第一人称垂直俯仰 + 纵向鞭打（手腕先下压、棒尖爆发甩下）+ 滚奏捏点垂直回弹。
- * 彻底取消左右雨刷式横向摆角：单打与滚奏都在自身垂直面内干脆起落，顶点零抽动、落点 0.000px 精准。
- */
-function applyPseudo3DLift(hand, hitPose, face, lift, heightPx, bend, whip, isRoll, fulcrum) {
-  const H = GEOM.hands[hand];
-  const lf = clamp01(lift);
-  const refMax = isRoll ? (CONFIG.ROLL_LIFT_PX || 112) : 190;
-  const pitch = clamp01(lf * (heightPx / Math.max(1, refMax)));
-  const bnm = bend || { x: 0, y: 0 };
-  const lv = isRoll
-    ? { x: H.out * (CONFIG.ROLL_LIFT_OUT_PX || 6), y: -(CONFIG.ROLL_LIFT_PX || 112) }
-    : liftVec(hand, face, heightPx);
-  const tip = V.add(V.add(hitPose.tip, V.mul(lv, lf)), bnm);
-
-  // 抬起时保持自然倒V持棒平面，手位绝不往鼓心内扣（咔抬起微向外展 2°，咚/滚奏保持零内偏）
-  const fanMax = isRoll ? 0 : (face === "ka" ? 2.0 : 0.8);
-  const deg = hitPose.deg - H.out * fanMax * pitch;
-
-  // 3D 俯仰投影 + 纵向鞭打（下砸中段手腕领先棒尖下压 WRIST_LEAD_PX）+ 滚奏一对内部支点垂直小弹
-  const L0 = V.len(V.sub(hitPose.tip, hitPose.grip));
-  const grow = isRoll ? (CONFIG.ROLL_PITCH_LEN_GROW || 0.12) : (CONFIG.PITCH_LEN_GROW || 0.15);
-  const fulc = clamp01(fulcrum || 0);
-  const w = isFinite(+whip) ? +whip : 0;
-  const wristLead = (!isRoll && w > 0)
-    ? (CONFIG.WRIST_LEAD_PX || 18) * w * Math.min(1, heightPx / 130)
-    : 0;
-  const fulcGrow = isRoll ? (CONFIG.ROLL_BOUNCE_FULCRUM_GROW || 0.085) * fulc : 0;
-  const L = L0 * (1 + grow * pitch + fulcGrow) + wristLead;
-
-  const r = deg * Math.PI / 180;
-  const dir = { x: Math.cos(r), y: Math.sin(r) };
-  const grip = V.sub(tip, V.mul(dir, L));
-  return { tip, grip, deg, stickDeg: deg, handDeg: deg, pitch: clamp01(pitch + 0.20 * fulc), lift: lf };
-}
-
-/** 单击某一面（咚或咔）的接触/举起姿势（伪 3D 俯仰 + 鞭打滞后）。 */
-function composeSingleByFace(hand, face, lift, bend, scale, whip) {
+/** 单击某一面（咚或咔）的接触/举起姿势。咔仍是整只手连棒往斜上外侧送，不改打法。 */
+function composeSingleByFace(hand, face, lift, bend, scale) {
+  // scale：新代码传抬手像素（15–188）；旧的 0–1 密度系数仍按满幅散音折算。
   const slow = CONFIG.LIFT_PX_SPARSE || CONFIG.LIFT_PX_SLOW || CONFIG.LIFT_PX || 130;
   const heightPx = isFinite(scale) ? (scale <= 1.5 ? Math.max(0, scale) * slow : scale) : slow;
   const hit = singleContactPose(hand, face);
-  return applyPseudo3DLift(hand, hit, face, lift, heightPx, bend, whip || 0, false, 0);
+  const L = V.len(V.sub(hit.tip, hit.grip));
+  const lv = liftVec(hand, face, heightPx);
+  const bnm = bend || { x: 0, y: 0 };
+  const raised = weldSnap(
+    V.add(V.add(hit.tip, lv), bnm),
+    V.add(V.add(hit.grip, lv), bnm),
+    L
+  );
+  const contact = weldSnap(V.add(hit.tip, bnm), V.add(hit.grip, bnm), L);
+  let pose = lerpPose(contact, raised, clamp01(lift), L);
+  // 咚才加手腕后倒，让「打下」读成手腕一弹；咔不加，避免把整手外移读成翻腕。
+  const tiltScale = clamp01(heightPx / slow);
+  if (face !== "ka") pose = applyWristTilt(pose, clamp01(lift) * tiltScale);
+  return pose;
 }
 
 function composePose(hand, base, lift, bend, wobble, grip, follow, rollState, singleState) {
+  const H = GEOM.hands[hand];
   if (grip === "single") {
+    // 单击：完全固定。follow=1，握点在棒上的位置和握点→棒尖夹角不变，handDeg===stickDeg。
+    // 咚：从落点向上举起，绕手腕后倒（上下主要靠手腕轴；近竖直的棒要抬起棒尖，手会跟着焊死的棒走一点）。
+    // 咔：整只手连棒明显往斜上外侧平移，再往下砸到 1 点钟鼓边；不靠手腕外翻，平移是主力。
     const faceTo = (singleState && (singleState.faceTo || singleState.face)) || targetFace(hand, base);
     const faceFrom = (singleState && singleState.faceFrom) || faceTo;
     const faceU = singleState && isFinite(+singleState.faceU) ? clamp01(+singleState.faceU) : 1;
     const scale = singleState && isFinite(+singleState.scale) ? +singleState.scale : 1;
     const idleAmt = singleState && isFinite(+singleState.idle) ? clamp01(+singleState.idle) : 0;
-    const whip = singleState && isFinite(+singleState.whip) ? +singleState.whip : 0;
     let pose;
     if (faceFrom !== faceTo && faceU < 1 - 1e-6) {
-      // 咚↔咔连续弧线换面：两面同步带 lift 过渡，避免刚离鼓就被压平
-      const fromPose = composeSingleByFace(hand, faceFrom, lift, bend, scale, whip);
-      const toPose = composeSingleByFace(hand, faceTo, lift, bend, scale, whip);
+      // 从上一颗接触姿势走到下一颗的当前抬手姿势（到击中时 lift=0，正好落在下一颗接触点）。
+      const fromPose = composeSingleByFace(hand, faceFrom, 0, bend, scale);
+      const toPose = composeSingleByFace(hand, faceTo, lift, bend, scale);
       pose = lerpPose(fromPose, toPose, faceU);
     } else {
-      pose = composeSingleByFace(hand, faceTo, lift, bend, scale, whip);
+      pose = composeSingleByFace(hand, faceTo, lift, bend, scale);
     }
     if (idleAmt > 0) {
       const idleFace = (singleState && singleState.idleFace) || "don";
@@ -1993,22 +1880,22 @@ function composePose(hand, base, lift, bend, wobble, grip, follow, rollState, si
       }
       pose = lerpPose(pose, idlePose, idleAmt);
     }
-    return {
-      tip: pose.tip, grip: pose.grip, gripType: grip,
-      handDeg: isFinite(+pose.handDeg) ? pose.handDeg : pose.deg,
-      stickDeg: isFinite(+pose.stickDeg) ? pose.stickDeg : pose.deg,
-      pitch: isFinite(+pose.pitch) ? pose.pitch : 0,
-      lift,
-    };
+    return { tip: pose.tip, grip: pose.grip, gripType: grip, handDeg: pose.deg, stickDeg: pose.deg, lift };
   }
-  // 滚奏：压低手位 + 捏点支点回弹 + 柔和俯仰（捏点坐标 0px 锁死）
+  // 滚奏全程焊死：手与棒一体，不再绕捏点单独转 12°。
+  // 下→小弹→再下(第二下补压)→大抬回，全按刚体焊死平移+微绕手腕转动，handDeg === stickDeg。
+  // 落点跟 base（一对两音 face 对应的鼓心/鼓边）；bend 给 kd 内收 / dk 外甩弧。
+  const L = stickLen(hand);
   const rLift = rollState && isFinite(+rollState.lift) ? clamp01(+rollState.lift) : clamp01(lift);
   const press = rollState && isFinite(+rollState.press) ? clamp01(+rollState.press) : 0;
   const idleAmt = rollState && isFinite(+rollState.idle) ? clamp01(+rollState.idle) : 0;
-  const whip = rollState && isFinite(+rollState.whip) ? +rollState.whip : 0;
-  const fulcrum = rollState && isFinite(+rollState.fulcrum) ? clamp01(+rollState.fulcrum) : 0;
   const hit = rollContactPose(hand, base, press);
-  let pose = applyPseudo3DLift(hand, hit, "don", rLift, CONFIG.ROLL_LIFT_PX || 88, bend, whip, true, fulcrum);
+  const lv = { x: H.out * CONFIG.ROLL_LIFT_OUT_PX, y: -CONFIG.ROLL_LIFT_PX };
+  const bnm = bend || { x: 0, y: 0 };
+  const raised = weldSnap(V.add(V.add(hit.tip, lv), bnm), V.add(V.add(hit.grip, lv), bnm), L);
+  const contact = weldSnap(V.add(hit.tip, bnm), V.add(hit.grip, bnm), L);
+  let pose = lerpPose(contact, raised, rLift, L);
+  pose = applyWristTilt(pose, rLift * CONFIG.ROLL_WRIST_TILT_SCALE);
   if (idleAmt > 0) {
     const sh = rollState && isFinite(+rollState.idleShift) ? +rollState.idleShift : 0;
     const idleFace = (rollState && rollState.idleFace) || "don";
@@ -2016,17 +1903,11 @@ function composePose(hand, base, lift, bend, wobble, grip, follow, rollState, si
     const idleFrom = rollState && rollState.idleFaceFrom;
     const idleBlend = rollState && isFinite(+rollState.idleBlend) ? clamp01(+rollState.idleBlend) : 1;
     if (idleFrom && idleFrom !== idleFace && idleBlend < 1 - 1e-6) {
-      idlePose = lerpPose(singleIdlePose(hand, sh, idleFrom), idlePose, idleBlend);
+      idlePose = lerpPose(singleIdlePose(hand, sh, idleFrom), idlePose, idleBlend, L);
     }
-    pose = lerpPose(pose, idlePose, idleAmt);
+    pose = lerpPose(pose, idlePose, idleAmt, L);
   }
-  return {
-    tip: pose.tip, grip: pose.grip, gripType: grip,
-    handDeg: isFinite(+pose.handDeg) ? pose.handDeg : pose.deg,
-    stickDeg: isFinite(+pose.stickDeg) ? pose.stickDeg : pose.deg,
-    pitch: isFinite(+pose.pitch) ? pose.pitch : 0,
-    lift: rLift,
-  };
+  return { tip: pose.tip, grip: pose.grip, gripType: grip, handDeg: pose.deg, stickDeg: pose.deg, lift: rLift };
 }
 
 function noteX(tNote, now, scroll, chartScroll, bpm) {
@@ -2071,7 +1952,7 @@ function faceGlow(events, second, now) {
   return g;
 }
 
-/** 鼓面/鼓体受击微震：咚/咔/滚奏每下接触帧瞬间压沉微缩，1-2帧后回弹归零（极高速密串柔和收幅避免整鼓高频抖动）。 */
+/** 鼓面/鼓体受击微震：咚/咔/滚奏每下接触帧瞬间压沉微缩，1-2帧后回弹归零（只作用在鼓层，不改棒长）。 */
 function drumShake(events, now) {
   let maxEnv = 0;
   let signed = 0;
@@ -2083,10 +1964,7 @@ function drumShake(events, now) {
       if (age > dur) break;
       const u = age / dur;
       const wave = Math.pow(1 - u, 1.5);
-      const prevDt = typeof e._chartPrevGap === "number" ? e._chartPrevGap : 0.2;
-      // 稀疏/8分保留 100% 扎实鼓震；高速密串（≤80ms）柔和收到 50%，避免整面鼓像电钻高频发抖
-      const denseK = prevDt < 0.09 ? (0.50 + 0.50 * clamp01((prevDt - 0.04) / 0.05)) : 1;
-      const weight = (e.grip === "roll" ? 0.70 : 1) * denseK;
+      const weight = e.grip === "roll" ? 0.75 : 1;
       if (Math.abs(wave * weight) > maxEnv) {
         maxEnv = Math.abs(wave * weight);
         signed = wave * weight;
@@ -2286,13 +2164,13 @@ function stickGeom(pose) {
 }
 
 /**
- * Auto-check: 验证捏点不脱手（grip→棒尾长度漂移 ≤ 1px），手棒鞭打角在物理上限内（≤ 10°），
- * 且伪 3D 俯仰投影后的 grip→tip 长度平滑落在合理透视区间内。
+ * Auto-check: 单击时握点→棒尾长度、握点→棒尖长度每帧不变（允许 1px 误差），
+ * 且 handDeg === stickDeg。samples 是 { t, pose } 或 pose 数组。
+ * 返回 { ok, errors, stats }；ok=false 时 errors 里有说明。
  */
 function checkSingleWeld(samples) {
   const poses = (samples || []).map((s) => s.pose || s).filter((p) => p && p.gripType === "single");
-  const errors = [], stubLens = [], tipLens = [], handDegs = [], stickDegs = [], whipDegs = [];
-  const maxWhip = (CONFIG.WHIP_DOWN_DEG || 5.5) + 4.5;
+  const errors = [], stubLens = [], tipLens = [], handDegs = [], stickDegs = [];
   for (let i = 0; i < poses.length; i++) {
     const p = poses[i], g = stickGeom(p);
     const stubLen = V.len(V.sub(p.grip, g.butt));
@@ -2301,11 +2179,10 @@ function checkSingleWeld(samples) {
     tipLens.push(tipLen);
     handDegs.push(p.handDeg);
     stickDegs.push(p.stickDeg);
-    let dAng = Math.abs(p.handDeg - p.stickDeg) % 360;
-    if (dAng > 180) dAng = 360 - dAng;
-    whipDegs.push(dAng);
-    if (dAng > maxWhip) {
-      errors.push("frame " + i + ": |handDeg-stickDeg|=" + dAng.toFixed(3) + "deg > " + maxWhip.toFixed(1) + "deg");
+    const dAng = Math.abs(p.handDeg - p.stickDeg);
+    const angErr = Math.min(dAng, Math.abs(dAng - 360));
+    if (angErr > 1e-3) {
+      errors.push("frame " + i + ": handDeg=" + p.handDeg.toFixed(4) + " !== stickDeg=" + p.stickDeg.toFixed(4));
     }
   }
   function drift(arr, label, throwErr) {
@@ -2314,50 +2191,52 @@ function checkSingleWeld(samples) {
     if (throwErr !== false && hi - lo > 1) errors.push(label + " drifted " + (hi - lo).toFixed(3) + "px (min " + lo.toFixed(3) + ", max " + hi.toFixed(3) + ")");
     return { min: lo, max: hi, span: hi - lo, n: arr.length };
   }
+  // 咚与咔是两套刚体长度（咔握点抬到鼓下缘，棒身更短），各自内部 span 必须为 0；
+  // 从预备/咚过渡到咔时长度在两者之间插值，这些中间帧不计入漂移。
   const donL = stickLen("R");
   const kaPose = singleContactPose("R", "ka");
   const kaL = V.len(V.sub(kaPose.tip, kaPose.grip));
-  const loBound = Math.min(donL, kaL) * 0.90;
-  const hiBound = Math.max(donL, kaL) * (1 + (CONFIG.PITCH_LEN_GROW || 0.135) + 0.04);
+  const donTips = [], kaTips = [], blendTips = [];
   for (const L of tipLens) {
-    if (L < loBound || L > hiBound) {
-      errors.push("grip→tip length " + L.toFixed(3) + "px outside pseudo-3D range [" + loBound.toFixed(1) + ", " + hiBound.toFixed(1) + "]");
+    if (Math.abs(L - donL) <= 0.08) donTips.push(L);
+    else if (Math.abs(L - kaL) <= 0.08) kaTips.push(L);
+    else blendTips.push(L);
+  }
+  const donStat = drift(donTips, "grip→tip (don) length");
+  const kaStat = drift(kaTips, "grip→tip (ka) length");
+  for (const L of blendTips) {
+    const lo = Math.min(donL, kaL), hi = Math.max(donL, kaL);
+    if (L < lo - 1.05 || L > hi + 1.05) {
+      errors.push("grip→tip length " + L.toFixed(3) + "px outside don/ka range [" + lo.toFixed(3) + ", " + hi.toFixed(3) + "]");
     }
   }
-  const tipStat = tipLens.length ? { min: Math.min.apply(null, tipLens), max: Math.max.apply(null, tipLens), span: Math.max.apply(null, tipLens) - Math.min.apply(null, tipLens), n: tipLens.length } : null;
+  const clusterSpan = Math.max(donStat && donStat.span || 0, kaStat && kaStat.span || 0);
   const stats = {
     n: poses.length,
     stub: drift(stubLens, "grip→棒尾 length"),
-    gripTip: Object.assign({ donL, kaL, loBound, hiBound }, tipStat || { min: 0, max: 0, span: 0 }),
-    whipMaxDeg: whipDegs.length ? Math.max.apply(null, whipDegs) : 0,
+    gripTip: { min: clusterSpan, max: clusterSpan, span: clusterSpan, don: donStat, ka: kaStat, blend: blendTips.length, donL: donL, kaL: kaL },
     handDeg: handDegs.length ? { min: Math.min.apply(null, handDegs), max: Math.max.apply(null, handDegs) } : null,
     stickDeg: stickDegs.length ? { min: Math.min.apply(null, stickDegs), max: Math.max.apply(null, stickDegs) } : null,
   };
   return { ok: errors.length === 0, errors, stats };
 }
-/** 棒身：从黑环到棒尖慢慢收尖的多边形；抬近镜头时棒尖微透视加粗。 */
-function shaftD(g, grow = 0, tipScale = 1) {
+/** 棒身：从黑环到棒尖慢慢收尖的多边形 */
+function shaftD(g, grow = 0) {
   const a = V.add(g.ring, V.mul(g.n, g.sw / 2 + grow)), b = V.sub(g.ring, V.mul(g.n, g.sw / 2 + grow));
-  const r = 4.5 * tipScale + grow;
-  const near = V.sub(g.tip, V.mul(g.dir, 4 * tipScale));
+  const r = 4.5 + grow;                                 // 棒尖 ≈9px 宽的圆头
+  const near = V.sub(g.tip, V.mul(g.dir, 4));
   const c = V.add(near, V.mul(g.n, r)), d = V.sub(near, V.mul(g.n, r));
   return `M${f1(a.x)},${f1(a.y)} L${f1(c.x)},${f1(c.y)} A${f1(r)},${f1(r)} 0 0 0 ${f1(d.x)},${f1(d.y)} L${f1(b.x)},${f1(b.y)} Z`;
 }
 function line(a, b, color, w, extra = "") {
   return `<line x1="${f1(a.x)}" y1="${f1(a.y)}" x2="${f1(b.x)}" y2="${f1(b.y)}" stroke="${color}" stroke-width="${f1(w)}" ${extra.includes("linecap") ? "" : 'stroke-linecap="round"'} ${extra}/>`;
 }
-function renderStick(pose, hand, speed) {
+function renderStick(pose, hand) {
   const g = stickGeom(pose);
-  const pitch = clamp01(pose.pitch || 0);
-  const tipScale = 1 + (CONFIG.PITCH_TIP_GROW || 0.14) * pitch;
-  const v = isFinite(+speed) ? +speed : 0;
-  // 高速挥棒瞬间轻微柔化黑描边（0.70..1.0），避免纸片硬卡顿，触鼓和顶点仍 100% 锐利
-  const outOp = v > 26 ? (1 - 0.30 * clamp01((v - 26) / 36)) : 1;
-  const outAttr = outOp < 0.99 ? ` stroke-opacity="${outOp.toFixed(2)}"` : "";
-  let s = `<path d="${shaftD(g, 0, tipScale)}" fill="${COL.shaft}" stroke="${COL.outline}" stroke-width="${OUT}" stroke-linejoin="round"${outAttr}/>`;
+  let s = `<path d="${shaftD(g)}" fill="${COL.shaft}" stroke="${COL.outline}" stroke-width="${OUT}" stroke-linejoin="round"/>`;
   // 胶带握把：浅紫胶囊 + 一圈圈横向缠绕线（圈距 8px）
   const tapeEnd = V.sub(g.ring, V.mul(g.dir, g.tw / 2));   // 圆头收在黑环下面，不从环上冒出来
-  s += line(g.butt, tapeEnd, COL.outline, g.tw + 2 * OUT, outAttr.trim());
+  s += line(g.butt, tapeEnd, COL.outline, g.tw + 2 * OUT);
   s += line(g.butt, tapeEnd, COL.tape, g.tw);
   for (let d = 8; d < CONFIG.TAPE_LEN - 4; d += 8) {
     const p = V.add(g.butt, V.mul(g.dir, d)), h = g.tw / 2 - 0.5;
@@ -2440,129 +2319,37 @@ function fingerDetail(f, k0 = 1) {
  * 画手。ghost = null：正常（描边、肤色平涂、关节/掌纹细线、指尖浅粉）
  *       ghost = 颜色：残影剪影（只填色、不描边）
  */
-function wrapDeg180(d) {
-  let a = ((d % 360) + 540) % 360 - 180;
-  return a;
-}
-
-/** 算出某只手基准接触姿态下的手腕世界坐标，供手肘自然跟随参考。 */
-function restWristWorld(handSide, gripType) {
-  const I = CONFIG.HAND_IMG[handSide][gripType];
-  if (!I || !I.palm) return { x: GEOM.hands[handSide].pivot.x, y: GEOM.hands[handSide].pivot.y + 180 };
-  const ref = singleContactPose(handSide, "don");
-  const sc = I.scale;
-  const vx = I.palm.wrist[0] - I.palm.pinch[0];
-  const vy = I.palm.wrist[1] - I.palm.pinch[1];
-  const rot = (ref.deg - I.axisDeg) * Math.PI / 180;
-  const c = Math.cos(rot), s = Math.sin(rot);
-  return {
-    x: ref.grip.x + (vx * c - vy * s) * sc,
-    y: ref.grip.y + (vx * s + vy * c) * sc,
-  };
-}
-
-/**
- * 两段式骨骼画师手图（Layer 2）：
- * - 手掌：0px 锁死在捏点 pose.grip，跟手腕角 pose.handDeg 旋转，并随 3D 俯仰 pitch 做纵向透视压短与微近大远小。
- * - 前臂：锚定于手掌实时手腕关节 world 坐标，底端自然指向画框下方手肘锚点，腕关节左右摆角安全夹在 ±18° 无缝区间内。
- */
-function handImgLayerDescs(handSide, pose, gripType, opacity) {
-  const I = CONFIG.HAND_IMG[handSide][gripType];
-  const op = opacity < 1 - 1e-6 ? f1(opacity) : null;
-  const handDeg = isFinite(+pose.handDeg) ? +pose.handDeg : pose.stickDeg;
-  const pitch = clamp01(pose.pitch || 0);
-  const sc = I.scale;
-  if (!I.palm || !I.arm) {
-    const rot = handDeg - I.axisDeg;
-    const transform = `translate(${f1(pose.grip.x)},${f1(pose.grip.y)}) rotate(${f1(rot)}) scale(${sc}) translate(${-I.pinch[0]},${-I.pinch[1]})`;
-    return [{ transform, opacity: op, href: I.href, w: I.w, h: I.h }];
-  }
-  const sx = 1 + (CONFIG.PALM_PITCH_SCALE || 0.055) * pitch;
-  const sy = 1 - (CONFIG.PALM_PITCH_SQUASH || 0.14) * pitch;
-  const localRot = -90 - I.axisDeg;
-  const worldRot = handDeg + 90;
-  const f2 = (n) => (+n).toFixed(2);
-  const palmTransform =
-    `translate(${f2(pose.grip.x)},${f2(pose.grip.y)}) ` +
-    `rotate(${f2(worldRot)}) ` +
-    `scale(${(sc * sx).toFixed(4)},${(sc * sy).toFixed(4)}) ` +
-    `rotate(${f2(localRot)}) ` +
-    `translate(${-I.palm.pinch[0]},${-I.palm.pinch[1]})`;
-
-  // 精确算出手掌当前变换后的手腕世界坐标，确保前臂与手掌 0.000px 无缝对接
-  const v0 = { x: I.palm.wrist[0] - I.palm.pinch[0], y: I.palm.wrist[1] - I.palm.pinch[1] };
-  const r1 = localRot * Math.PI / 180;
-  const v1 = { x: v0.x * Math.cos(r1) - v0.y * Math.sin(r1), y: v0.x * Math.sin(r1) + v0.y * Math.cos(r1) };
-  const v2 = { x: v1.x * sc * sx, y: v1.y * sc * sy };
-  const r2 = worldRot * Math.PI / 180;
-  const v3 = { x: v2.x * Math.cos(r2) - v2.y * Math.sin(r2), y: v2.x * Math.sin(r2) + v2.y * Math.cos(r2) };
-  const wristW = { x: pose.grip.x + v3.x, y: pose.grip.y + v3.y };
-
-  // 前臂底端指向手肘锚点（轻微跟随手腕移动），腕部摆角夹在安全球形关节范围内
-  const H = GEOM.hands[handSide];
-  const baseElbow = H.elbow || { x: handSide === "L" ? 20 : 780, y: 1260 };
-  const refW = restWristWorld(handSide, gripType);
-  const follow = CONFIG.ELBOW_FOLLOW != null ? CONFIG.ELBOW_FOLLOW : 0.18;
-  const elbow = {
-    x: baseElbow.x + (wristW.x - refW.x) * follow,
-    y: baseElbow.y + (wristW.y - refW.y) * follow,
-  };
-  const desiredArmDeg = Math.atan2(wristW.y - elbow.y, wristW.x - elbow.x) * 180 / Math.PI;
-  const neutralArmDeg = handDeg + (I.arm.axisDeg - I.axisDeg);
-  const maxBend = CONFIG.WRIST_BEND_MAX_DEG || 18;
-  const bend = Math.max(-maxBend, Math.min(maxBend, wrapDeg180(desiredArmDeg - neutralArmDeg)));
-  const armDeg = neutralArmDeg + bend;
-  const armRot = armDeg - I.arm.axisDeg;
-  const armScale = sc * sx;
-  const armTransform =
-    `translate(${f2(wristW.x)},${f2(wristW.y)}) ` +
-    `rotate(${f2(armRot)}) ` +
-    `scale(${armScale.toFixed(4)}) ` +
-    `translate(${-I.arm.wrist[0]},${-I.arm.wrist[1]})`;
-
-  // 前臂在下、手掌在上；统一包在同一个 group（opacity 作用在合成结果上，换握淡入淡出时绝不透出腕部圆顶轮廓）
-  return {
-    opacity: op,
-    key: I.arm.href + "+" + I.palm.href,
-    parts: [
-      { transform: armTransform, href: I.arm.href, w: I.arm.w, h: I.arm.h },
-      { transform: palmTransform, href: I.palm.href, w: I.palm.w, h: I.palm.h },
-    ],
-  };
-}
+/** 画师手图：把图里的锚点放到捏点上，图里的棒子方向转到当前鼓棒方向。 */
 function handImgLayerDesc(handSide, pose, gripType, opacity) {
-  const g = handImgLayerDescs(handSide, pose, gripType, opacity);
-  if (Array.isArray(g)) return g[g.length - 1];
-  return g.parts[g.parts.length - 1];
+  const I = CONFIG.HAND_IMG[handSide][gripType];
+  const alignDeg = pose.stickDeg; // 无论单击还是滚奏，手棒全程焊死：handDeg === stickDeg
+  const rot = alignDeg - I.axisDeg;
+  const transform = `translate(${f1(pose.grip.x)},${f1(pose.grip.y)}) rotate(${f1(rot)}) scale(${I.scale}) translate(${-I.pinch[0]},${-I.pinch[1]})`;
+  const op = opacity < 1 - 1e-6 ? f1(opacity) : null;
+  return { transform, opacity: op, href: I.href, w: I.w, h: I.h };
 }
-function handImgGroupMarkup(group) {
-  const inner = group.parts.map((d) =>
-    `<g transform="${d.transform}"><image href="${d.href}" x="0" y="0" width="${d.w}" height="${d.h}" preserveAspectRatio="none"/></g>`
-  ).join("");
-  if (group.opacity == null) return inner;
-  return `<g opacity="${group.opacity}">${inner}</g>`;
+function handImgMarkup(d) {
+  const op = d.opacity != null ? ` opacity="${d.opacity}"` : "";
+  return `<g transform="${d.transform}"${op}><image href="${d.href}" x="0" y="0" width="${d.w}" height="${d.h}" preserveAspectRatio="none"/></g>`;
 }
 function handImgLayers(handSide, pose) {
-  const wrap = (res) => Array.isArray(res)
-    ? { opacity: res[0].opacity, key: res.map((d) => d.href).join("+"), parts: res }
-    : res;
   const blend = pose.gripBlend;
   if (blend && blend.from && blend.to && blend.from !== blend.to) {
     const u = clamp01(+blend.u);
     return [
-      wrap(handImgLayerDescs(handSide, pose, blend.from, 1 - u)),
-      wrap(handImgLayerDescs(handSide, pose, blend.to, u)),
+      handImgLayerDesc(handSide, pose, blend.from, 1 - u),
+      handImgLayerDesc(handSide, pose, blend.to, u),
     ];
   }
-  return [wrap(handImgLayerDescs(handSide, pose, pose.gripType, 1))];
+  return [handImgLayerDesc(handSide, pose, pose.gripType, 1)];
 }
 function handImgLayer(handSide, pose, gripType, opacity) {
-  const res = handImgLayerDescs(handSide, pose, gripType, opacity);
-  const group = Array.isArray(res) ? { opacity: res[0].opacity, key: "", parts: res } : res;
-  return handImgGroupMarkup(group);
+  return handImgMarkup(handImgLayerDesc(handSide, pose, gripType, opacity));
 }
 function handImg(handSide, pose) {
-  return handImgLayers(handSide, pose).map(handImgGroupMarkup).join("");
+  // 单击：手图和棒共用 stickDeg（handDeg === stickDeg），棒在手里永远是 0°。
+  // 旋转中心是捏点（棒轴上的握点）；手腕在图里、捏点下方，跟着整只手一起转、一起抬。
+  return handImgLayers(handSide, pose).map(handImgMarkup).join("");
 }
 
 function handSVG(handSide, pose, ghost = null) {
@@ -2622,7 +2409,7 @@ function tipTrailSilhouette(pose, fill) {
   const near = V.sub(g.tip, V.mul(g.dir, 4));
   const a = V.add(start, V.mul(g.n, half)), b = V.sub(start, V.mul(g.n, half));
   const c = V.add(near, V.mul(g.n, r)), d = V.sub(near, V.mul(g.n, r));
-  return `<path d="M${f1(a.x)},${f1(a.y)} L${f1(c.x)},${f1(c.y)} A${f1(r)},${f1(r)} 0 0 0 ${f1(d.x)},${f1(d.y)} L${f1(b.x)},${f1(b.y)} Z" fill="${fill}" stroke="${fill}" stroke-width="1.6" filter="url(#softGlow)"/>`;
+  return `<path d="M${f1(a.x)},${f1(a.y)} L${f1(c.x)},${f1(c.y)} A${f1(r)},${f1(r)} 0 0 0 ${f1(d.x)},${f1(d.y)} L${f1(b.x)},${f1(b.y)} Z" fill="${fill}" stroke="${fill}" stroke-width="1.6"/>`;
 }
 
 
@@ -2985,30 +2772,22 @@ function renderSwipeArrows(tracks, now) {
 }
 
 function renderTrail(hand, track, now) {
+  const col = CONFIG.TRAIL_COLOR || "#FFFFFF";
   const p0 = poseAt(hand, track, now);
-  // 零 SVG 高斯模糊滤镜：用纯矢量分层半透明木色残影做真实快门拖影；速度阈值按 60fps 基准恒定，快门窗随选定帧率自适应
-  const shutterRate = Math.min(1, Math.max(0.25, state.rate || 1));
-  const refDt = (1 / 60) * shutterRate;
-  const pPrev = poseAt(hand, track, now - refDt);
-  const vTip = V.len(V.sub(p0.tip, pPrev.tip));
-  const minV = CONFIG.BLUR_SPEED_MIN || 14;
-  const fullV = CONFIG.BLUR_SPEED_FULL || 52;
-  if (vTip <= minV) return "";
-  const strength = clamp01((vTip - minV) / Math.max(1, fullV - minV));
-  const effFps = Math.min(144, Math.max(24, state.fps || 60));
-  const spanDt = (1 / effFps) * shutterRate * 1.45;
-  const pBack = poseAt(hand, track, now - spanDt);
-  const g0 = stickGeom(p0);
-  const g1 = stickGeom(pBack);
+  const rolling = p0.gripType === "roll";
+  const count = rolling ? CONFIG.ROLL_TRAIL_COUNT : CONFIG.TRAIL_ALPHA.length;
+  const alphas = rolling ? CONFIG.ROLL_TRAIL_ALPHA : CONFIG.TRAIL_ALPHA;
+  const seg = findSegment(track, now);
+  const hit = seg.a || seg.b;
+  // 滚奏残影回溯一对之内，避免把上一对的大抬回画进弧里；内刷/外甩才能看出往鼓心/鼓外的方向。
+  const pairSpan = hit && hit.pairDt ? hit.pairDt * 1.25 : CONFIG.ROLL_TRAIL_ARC_SPAN;
+  const span = rolling ? Math.max(count * CONFIG.TRAIL_STEP, Math.min(CONFIG.ROLL_TRAIL_ARC_SPAN, pairSpan)) : count * CONFIG.TRAIL_STEP;
+  const pN = poseAt(hand, track, now - span);
+  if (V.len(V.sub(p0.tip, pN.tip)) < (rolling ? 2 : 3)) return "";          // 几乎没动就不画（停手时没有残影）
   let s = "";
-  const sweptD = `M${f1(g1.ring.x)},${f1(g1.ring.y)} L${f1(g1.tip.x)},${f1(g1.tip.y)} L${f1(g0.tip.x)},${f1(g0.tip.y)} L${f1(g0.ring.x)},${f1(g0.ring.y)} Z`;
-  const fanOp = 0.10 + 0.22 * strength;
-  s += `<path d="${sweptD}" fill="${COL.shaft}" opacity="${fanOp.toFixed(2)}"/>`;
-  for (let k = 3; k >= 1; k--) {
-    const pk = poseAt(hand, track, now - (k / 3) * spanDt);
-    const gk = stickGeom(pk);
-    const op = (0.07 + 0.16 * strength) * (4 - k) / 3;
-    s += `<path d="${shaftD(gk, 0.8)}" fill="${COL.shaft}" opacity="${op.toFixed(2)}"/>`;
+  for (let k = count; k >= 1; k--) {                              // 越早越淡；只留棒尖短截
+    const p = poseAt(hand, track, now - k * span / count);
+    s += `<g opacity="${alphas[k - 1]}">${tipTrailSilhouette(p, col)}</g>`;
   }
   return s;
 }
@@ -3030,7 +2809,7 @@ function renderHitFx(events, second, now, shake) {
     const H = GEOM.hands[e.hand], k2 = second.has(e.i) ? CONFIG.SECOND_HIT : 1;
     const isRoll = e.grip === "roll";
     const impDur = isRoll
-      ? (e.face === "ka" ? (CONFIG.IMPACT_ROLL_DUR || 0.028) * 1.5 : CONFIG.IMPACT_ROLL_DUR)
+      ? (e.face === "ka" ? (CONFIG.IMPACT_ROLL_DUR || 0.020) * 1.8 : CONFIG.IMPACT_ROLL_DUR)
       : (e.face === "ka" ? (CONFIG.IMPACT_KA_DUR || 0.068) : CONFIG.IMPACT_DUR);
     if (age <= impDur) {
       // 接触点小冲击圈（咚打鼓面 / 咔打鼓边 / 滚奏每一下都有）
@@ -3039,7 +2818,7 @@ function renderHitFx(events, second, now, shake) {
       const fade = (1 - u) * (1 - 0.35 * u) * k2;
       const pt = e.face === "ka" ? kaImpactPt(e.hand, shake) : H.don;
       const col = e.face === "ka" ? COL.ka : COL.don;
-      // 落点侧局部击中光晕（仅在接触帧亮，不染半边鼓）。
+      // 落点侧局部击中光晕（仅在接触帧亮，不染半边鼓）。哚缩小变淡，哔保持原值。
       const G = CONFIG.HIT_GLOW;
       const glow = isRoll
         ? (e.face === "ka" ? G.rollKa : G.rollDon)
@@ -3063,7 +2842,7 @@ function renderHitFx(events, second, now, shake) {
         s += `<line x1="${f1(x0)}" y1="${f1(y0)}" x2="${f1(x1)}" y2="${f1(y1)}" stroke="${col}" stroke-width="${f1(glow.rayStroke)}" stroke-linecap="round" opacity="${f1(glow.rayOp * fade)}"/>`;
       }
     }
-    // 蓝色咔边缘提示：单打和滚奏打咔都沿同侧鼓缘亮出饱满蓝弧 + 内侧亮芯，一眼分清咚/咔
+    // 蓝色咔边缘提示：单打和滚奏打咔都沿同侧鼓缘亮出饱满蓝弧 + 亮青白芯，一眼分清咚/咔
     const kaDur = isRoll ? (CONFIG.KA_ROLL_DUR || 0.075) : CONFIG.KA_DUR;
     if (e.face === "ka" && age <= kaDur) {
       const k = clamp01(age / kaDur);
@@ -3200,7 +2979,6 @@ function renderRollFx(hand, pose, track, now, layer) {
 function applyGripCrossfade(hand, track, now, pose) {
   const fade = CONFIG.GRIP_CROSSFADE;
   if (!fade || !pose || !track || !track.length) return pose;
-  // 快路径：当前时间附近相邻击都是同握法且不在过渡段内，直接跳过多余的 poseAt 回溯
   const { a, b } = findSegment(track, now);
   const gNow = pose.gripType;
   if ((!a || a.grip === gNow) && (!b || b.grip === gNow)) {
@@ -3343,41 +3121,29 @@ function commitHand(hand, pose) {
     host.__key = state.hands;
     return;
   }
-  const groups = handImgLayers(hand, pose);
-  const flat = groups.length === 1 && groups[0].opacity == null;
-  const key = (flat ? "flat|" : "grp|") + groups.map((g) => g.key).join("|");
-  const expectedLen = flat ? groups[0].parts.length : groups.length;
+  const parts = handImgLayers(hand, pose);
+  const key = "img|" + parts.map((d) => d.href).join("|");
   const live = host.__gs;
-  const keep = host.__key === key && live && live.length === expectedLen && live[0] && live[0].isConnected;
+  const keep = host.__key === key && live && live.length === parts.length && live[0] && live[0].isConnected;
   if (!keep) {
-    host.innerHTML = groups.map(handImgGroupMarkup).join("");
+    host.innerHTML = parts.map(handImgMarkup).join("");
     host.__key = key;
     host.__gs = Array.prototype.slice.call(host.children);
   }
-  if (flat) {
-    const parts = groups[0].parts;
-    for (let j = 0; j < parts.length && j < host.__gs.length; j++) {
-      setAttrIf(host.__gs[j], "transform", parts[j].transform);
-    }
-    return;
-  }
-  for (let i = 0; i < groups.length; i++) {
-    const outer = host.__gs[i];
-    const grp = groups[i];
-    if (grp.opacity == null) {
-      if (outer.hasAttribute("opacity")) outer.removeAttribute("opacity");
+  for (let i = 0; i < parts.length; i++) {
+    const g = host.__gs[i];
+    const d = parts[i];
+    setAttrIf(g, "transform", d.transform);
+    if (d.opacity == null) {
+      if (g.hasAttribute("opacity")) g.removeAttribute("opacity");
     } else {
-      setAttrIf(outer, "opacity", grp.opacity);
-    }
-    const kids = outer.children;
-    for (let j = 0; j < grp.parts.length && j < kids.length; j++) {
-      setAttrIf(kids[j], "transform", grp.parts[j].transform);
+      setAttrIf(g, "opacity", d.opacity);
     }
   }
 }
-function commitStick(hand, pose, speed) {
+function commitStick(hand, pose) {
   const marker = state.hands === "img" && CONFIG.HAND_IMG[hand][pose.gripType].band ? null : hand;
-  commitMarkup(layers.stick[hand], renderStick(pose, marker, speed));
+  commitMarkup(layers.stick[hand], renderStick(pose, marker));
 }
 
 function renderFrame(now) {
@@ -3397,15 +3163,12 @@ function renderFrame(now) {
   commitMarkup(layers.trail.R, renderTrail("R", tracks.R, now));
   commitMarkup(layers.swipe, renderSwipeArrows(tracks, now));
   commitMarkup(layers.dots, renderRollDots(tracks, now));
-  const shutterDt = (1 / 60) * Math.min(1, Math.max(0.25, state.rate || 1));
   for (const hand of ["L", "R"]) {
     const pose = poseAt(hand, tracks[hand], now);
-    const prevPose = poseAt(hand, tracks[hand], now - shutterDt);
-    const speed = V.len(V.sub(pose.tip, prevPose.tip));
     applyGripCrossfade(hand, tracks[hand], now, pose);
     commitMarkup(layers.under[hand], renderRollFx(hand, pose, tracks[hand], now, "under"));
-    commitStick(hand, pose, speed);
-    // 每只手是一个独立图层，压在鼓棒上面、锚在捏点。前臂+手掌只改 transform，不拆 <image>。
+    commitStick(hand, pose);
+    // 每只手是一个独立图层，压在鼓棒上面、锚在捏点。手图只改 transform，不拆 <image>。
     commitHand(hand, pose);
     commitMarkup(layers.over[hand], renderRollFx(hand, pose, tracks[hand], now, "over"));
   }
@@ -3846,10 +3609,7 @@ function preloadHandImages() {
   const hrefs = new Set();
   for (const side of Object.values(CONFIG.HAND_IMG || {})) {
     for (const grip of Object.values(side || {})) {
-      if (!grip) continue;
-      if (grip.palm && grip.palm.href) hrefs.add(grip.palm.href);
-      if (grip.arm && grip.arm.href) hrefs.add(grip.arm.href);
-      if (!grip.palm && grip.href) hrefs.add(grip.href);
+      if (grip && grip.href) hrefs.add(grip.href);
     }
   }
   for (const src of hrefs) {

@@ -177,13 +177,13 @@ echo "== long-rest idle (centered 倒V after a ka, short gaps stay put) =="
 node tests/long-rest-idle.test.js
 echo
 
-echo "== weld check (grip→棒尾 span must be 0.0000 and whip within physical bounds) =="
+echo "== weld check (grip→tip cluster span must be 0.0000) =="
 WELD_OUT="$(mktemp)"
 cleanup() { rm -rf "${TMPDIR:-}" "$WELD_OUT"; }
 trap cleanup EXIT
 node js/check-single-weld.js | tee "$WELD_OUT"
-if ! grep -qE 'single-weld check: ok' "$WELD_OUT" || ! grep -qE 'grip→棒尾.*span 0\.0000 px' "$WELD_OUT"; then
-  echo "FAIL: expected single-weld check ok with grip→棒尾 span 0.0000 px" >&2
+if ! grep -qE 'cluster span 0\.0000 px' "$WELD_OUT"; then
+  echo "FAIL: expected grip→tip cluster span 0.0000" >&2
   exit 1
 fi
 echo

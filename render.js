@@ -236,10 +236,7 @@ async function setupExportPage(page, url, size, data, rate, preloadAssets, fps) 
       if (typeof CONFIG !== "undefined" && CONFIG.HAND_IMG) {
         for (const side of Object.values(CONFIG.HAND_IMG)) {
           for (const grip of Object.values(side)) {
-            if (!grip) continue;
-            if (grip.palm && grip.palm.href) hrefs.add(grip.palm.href);
-            if (grip.arm && grip.arm.href) hrefs.add(grip.arm.href);
-            if (grip.href) hrefs.add(grip.href);
+            if (grip && grip.href) hrefs.add(grip.href);
           }
         }
       }

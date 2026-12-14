@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""check.py v3  用法: BM_ROOT=<clone> node tests/dump.js <tja> [measures] > o.json && python3 tests/check.py o.json
-JUMP : 弹性物理曲线允许下砸加速与触鼓反弹自然加速，同时仍拦截真正的单帧瞬移：
-       普通帧棒尖位移 > 65px、下砸末3帧/反弹前2帧 > 80px（击中帧豁免）
-HOVER: 抬手中(lift>0.5)棒尖几乎不动(<2px/帧)连续 > 6 帧(0.1s) —— 举着发呆/顶点定格
+"""check.py v2  用法: BM_ROOT=<clone> node tests/dump.js <tja> [measures] > o.json && python3 tests/check.py o.json
+JUMP : 单帧棒尖位移 > 30px（击中前 3 帧的下砸段放宽到 45px，击中后一帧豁免）
+HOVER: 抬手中(lift>0.5)棒尖几乎不动(<2px/帧)连续 > 6 帧(0.1s，按主人参考片) —— 举着发呆/顶点定格
 REST : 休息段(距上一击 > 0.35s 且距下一击 > 0.33s)棒尖单帧位移 > 0.5px —— 休息必须完全静止
 EARLY: 距下一击 > 0.33s 时已经抬手(lift > 0.10) —— 蓄力起手太早（仅间隔 > 0.4s 时检查）
 注意：v1 的 HOLD 把「待机静止」当错误，已废除；静止在休息段是对的。
@@ -124,8 +123,7 @@ def check_data(d, verbose=False):
             nxt = min([e for e in hits if e > t + 1e-9] + [99])
             strike = any(-DT * 1.01 < t - e < DT * 1.01 for e in hits)
             down = (nxt - t) <= 3 * DT * 1.01
-            rebound = (t - prv) <= 2.5 * DT * 1.01
-            lim = 80 if (down or rebound) else 65
+            lim = 45 if down else 30
             if disp > lim and not strike and min(t - prv, nxt - t) < 1.0:
                 rep("JUMP", h, round(t, 3), disp)
             if t - prv > REST_AFTER and nxt - t > REST_BEFORE and disp > 0.5:

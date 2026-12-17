@@ -26,11 +26,11 @@ const CONFIG = {
   ROLL_BOB_SCALE: 1,    // 滚奏改为整只手带棒大抬回（不再缩成 1/3 点头）
   ROLL_RISE: 0.05,      // 滚奏对间下砸参考时长（BPM300 16分=50ms）
   ROLL_DOWN_MAX: 0.075, // 滚奏对间从最高点加速下砸的最大用时
-  ROLL_BOUNCE_RATIO: 0.32, // 一对内部「小弹」高度占滚奏大抬回的比例
+  ROLL_BOUNCE_RATIO: 0.36, // 一对内部「小弹」高度占滚奏大抬回的比例（约 31px）
   ROLL_BOUNCE_PEAK_U: 0.42,// 小弹顶点在一对间隔里的归一化时刻（碰完立刻弹起再加速压下）
-  ROLL_SECOND_PRESS_PX: 12,// 第二下手再往下补压的像素（保持焊死、不穿鼓）
-  ROLL_LIFT_OUT_PX: 8,  // 滚奏大抬回时略微外带
-  ROLL_WRIST_TILT_SCALE: 0.7, // 滚奏大抬回时整手+棒微后倒比例（焊死）
+  ROLL_SECOND_PRESS_PX: 6, // 第二下手再往下补压的像素（克制收紧、保持焊死不穿鼓）
+  ROLL_LIFT_OUT_PX: 5,  // 滚奏大抬回时略微外带
+  ROLL_WRIST_TILT_SCALE: 0.6, // 滚奏大抬回时整手+棒微后倒比例（焊死）
   ROLL_END_GRIP_KEEP: 0.04,   // 滚奏最后一下结束后多久切回单击握拳手图
   BEND_PX: 50,          // 内刷/外刷弧线弯曲幅度
   WOBBLE_DEG: 4,        // 保留：32 分扇形模糊的张角参考
@@ -45,26 +45,26 @@ const CONFIG = {
   NOD_PX: 1.5,          // 旧滚奏点头（像素）；新滚奏手腕用 LIFT_PX * ROLL_BOB_SCALE
   SINGLE_FOLLOW: 1,     // 单击完全固定：手+棒同一变换，跟手比例永远是 1（密度只缩抬起高度，不缩跟手）
   SINGLE_FOLLOW_DENSE: 1, // 已停用：密击不再降低 follow（保留键以免旧调用读到 undefined）
-  // 棒尖比击中位置高出的像素（按同一手上一下间隔查表）
-  LIFT_PX_DENSE: 52,    // 密串/纯 16 分滚串 ≲0.1s
-  LIFT_PX_LIGHT: 140,   // 8+16 复合轻点兜底（实际按同组重音 × 0.75 ≈ 141px）
-  LIFT_PX_8TH: 105,     // 纯 8 分连串 ~0.1–0.2s（后面不接 16 分对）
-  LIFT_PX_SPARSE: 130,  // 普通散音 ~0.2–0.4s
-  LIFT_PX_LONG: 200,    // 长散音 / 休息后第一下 ≳0.4s
-  LIFT_PX_COMPOUND_HEAVY: 188, // 复合重音（8 分后紧跟 16 分密对），旧版幅度 185–190
-  LIFT_COMPOUND_LIGHT_RATIO: 0.75, // 复合轻点 = 同组重音 × 0.75 ≈ 141px，重轻比 ≈ 1.33
-  LIFT_PX_SLOW: 130,    // 兼容旧调用：等于普通散音
-  LIFT_PX_FAST: 52,     // 兼容旧调用：等于密串
-  LIFT_PX_FAST_MIN: 52,
-  LIFT_PX_WINDUP: 180,  // 不再用于「密串前预抬」；保留键以免旧调用读到 undefined
-  LIFT_PX: 130,         // 兼容旧调用：等于普通散音
+  // 棒尖比击中位置高出的像素（克制收紧整体手臂位移，保留清晰重轻层次）
+  LIFT_PX_DENSE: 36,    // 密串/纯 16 分滚串 ≲0.1s
+  LIFT_PX_LIGHT: 90,    // 8+16 复合轻点兜底（实际按同组重音 × 0.75 = 90px）
+  LIFT_PX_8TH: 68,      // 纯 8 分连串 ~0.1–0.2s（后面不接 16 分对）
+  LIFT_PX_SPARSE: 85,   // 普通散音 ~0.2–0.4s
+  LIFT_PX_LONG: 126,    // 长散音 / 休息后第一下 ≳0.4s
+  LIFT_PX_COMPOUND_HEAVY: 120, // 复合重音（8 分后紧跟 16 分密对）
+  LIFT_COMPOUND_LIGHT_RATIO: 0.75, // 复合轻点 = 同组重音 × 0.75 = 90px，重轻比 ≈ 1.33
+  LIFT_PX_SLOW: 85,     // 兼容旧调用：等于普通散音
+  LIFT_PX_FAST: 36,     // 兼容旧调用：等于密串
+  LIFT_PX_FAST_MIN: 36,
+  LIFT_PX_WINDUP: 120,  // 不再用于「密串前预抬」；保留键以免旧调用读到 undefined
+  LIFT_PX: 85,          // 兼容旧调用：等于普通散音
   KA_LIFT_PX: 14,       // 咔举起：在接触位上再往上送；与快串同量级，避免回弹跨度过大
-  ROLL_LIFT_PX: 150,    // 滚奏大抬回：任意一帧都能看出一只手低（在打）、一只手高（抬起）
-  LIFT_OUT_PX: 12,      // 咚举起时棒尖略向外；咔的外移靠宽站位，不靠这个小数
-  KA_STICK_OUT_DEG: 10, // 咔棒近竖直，只外倾一点（不再靠长棒斜着从画面下方够鼓边）
-  KA_GRIP_Y: 536,       // 咔接触时握点高度。手和棒锁定，不跟鼓身下缘一起挪
+  ROLL_LIFT_PX: 86,     // 滚奏克制大抬回：手臂稳在低位，左右手交替高低仍一眼分明
+  LIFT_OUT_PX: 8,       // 咚举起时棒尖略向外；咔的外移靠宽站位，不靠这个小数
+  KA_STICK_OUT_DEG: 7,  // 咔棒近竖直微外倾，手位留在鼓下缘外侧
+  KA_GRIP_Y: 645,       // 咔接触时握点高度（放低贴近鼓下缘，大幅减少咚↔咔手臂垂直大跨度位移）
   KA_TIP_OUT_PX: 14,    // 咔接触点相对 H.ka 沿棒伸出的距离：校准后接触点落在 1/11 点钟鼓边黑线上
-  KA_TIP_PAST_RATIO: 0.20, // 棒尖再沿棒伸出接触点，长度为可见棒身（黑环→接触点）的约 1/5；冲击光仍用接触点
+  KA_TIP_PAST_RATIO: 0.18, // 棒尖再沿棒伸出接触点，棒头露出鼓边外；冲击光仍用接触点
   WRIST_TILT_DEG: 5,    // 举起时整只手+棒绕手腕后倒 4–6°（焊死，棒相对手仍是 0°）
   WRIST_PX: 100,        // 握点沿棒往下到手腕的距离
   WINDUP: 0.10,         // 兼容旧调用：默认上抬（实际走 WINDUP_UP_*）
@@ -125,8 +125,8 @@ const CONFIG = {
     haloWidth: 2.4,   // new
     haloOp: 0.80,     // new, white
   },
-  KA_LIFT_OUT_PX: 9,    // 与 KA_LIFT_PX 等比（原 44px @ 72px），保持斜向外抬的角度
-  IDLE_HOVER_PX: 40,    // 预备/休息高度：约棒长 1/4（原 112）
+  KA_LIFT_OUT_PX: 6,    // 咔抬起微外带，配合放低的手位保持紧凑利落
+  IDLE_HOVER_PX: 30,    // 预备/休息高度：略贴近鼓面，低于密串 36px 抬幅
   REBOUND_MIN_FRAMES: 6,    // 从咔弹回预备：至少 5–6 帧
   REBOUND_MAX_STEP_PX: 30,  // 验收：除下砸最后一帧，棒尖单帧 ≤ 30px
   HOLD_WINDOW: 0.6,         // 与 check.py 一致：上一击后 / 下一击前 0.6s 内不许举着发呆
